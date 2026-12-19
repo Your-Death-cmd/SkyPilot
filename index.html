@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>SkyPilot – Flugspiel von vincent.code</title>
+<meta name="description" content="SkyPilot: kostenloses Flugspiel im Browser mit verschiedenen Flugzeugen, Maps und Missionen. Als App installierbar.">
+<meta name="theme-color" content="#0b1e3a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div id="hud-left">
+      <div class="gauge"><span class="gauge-label">Höhe</span><span class="gauge-value" id="hud-alt">0 m</span></div>
+      <div class="gauge"><span class="gauge-label">Tempo</span><span class="gauge-value" id="hud-speed">0 km/h</span></div>
+      <div class="gauge"><span class="gauge-label">Gas</span>
+        <div id="throttle-bar"><div id="throttle-fill"></div></div>
+      </div>
+      <div class="gauge small"><span id="hud-engine">🔴 Motor aus</span><span id="hud-gear">🛬 Fahrwerk unten</span></div>
+    </div>
+    <div id="hud-right">
+      <div id="checklist">
+        <div class="check-title">✅ CHECKLISTE</div>
+        <div class="check" id="check-doors">⬜ Türen schließen</div>
+        <div class="check" id="check-engine">⬜ Motor starten (E)</div>
+        <div class="check" id="check-throttle">⬜ Gas geben (Shift)</div>
+        <div class="check" id="check-takeoff">⬜ Abheben (↑ / W)</div>
+        <div class="check" id="check-gear">⬜ Fahrwerk einfahren (G)</div>
+      </div>
+      <div id="mission-box">
+        <div id="mission-title">🎯 Freier Flug</div>
+        <div id="mission-progress">Viel Spaß beim Fliegen!</div>
+        <div id="mission-bar"><div id="mission-fill"></div></div>
+      </div>
+    </div>
+    <div id="hud-top">
+      <button id="btn-pause" class="icon-btn" title="Pause / Menü">☰</button>
+      <div id="hud-stars">⭐ 0 &nbsp; 🪙 0</div>
+      <button id="btn-camera" class="icon-btn" title="Kamera wechseln">📷</button>
+    </div>
+    <div id="toast" class="hidden"></div>
+    <div id="big-message" class="hidden"></div>
+  </div>
+
+  <!-- Touch-Steuerung -->
+  <div id="touch-controls" class="hidden">
+    <div class="touch-cluster left">
+      <button class="touch-btn" data-key="left">◀</button>
+      <button class="touch-btn" data-key="right">▶</button>
+    </div>
+    <div class="touch-cluster center">
+      <button class="touch-btn small-btn" id="touch-engine">🔴<br>Motor</button>
+      <button class="touch-btn small-btn" id="touch-gear">🛬<br>Fahrwerk</button>
+      <button class="touch-btn small-btn" id="touch-brake">🛑<br>Bremse</button>
+    </div>
+    <div class="touch-cluster right">
+      <div class="touch-col">
+        <button class="touch-btn" data-key="up">▲</button>
+        <button class="touch-btn" data-key="down">▼</button>
+      </div>
+      <div class="touch-col">
+        <button class="touch-btn gas" data-key="throttleUp">Gas +</button>
+        <button class="touch-btn gas" data-key="throttleDown">Gas −</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hauptmenü -->
+  <div id="menu">
+    <div class="menu-card">
+      <div class="logo">✈️</div>
+      <h1>Sky<span>Pilot</span></h1>
+      <p class="subtitle">Dein Flugspiel mit Flugzeugen, Maps &amp; Missionen</p>
+      <div id="menu-stats">⭐ 0 Sterne &nbsp;·&nbsp; 🪙 0 Münzen &nbsp;·&nbsp; 🎯 0/8 Missionen</div>
+
+      <div class="menu-section">
+        <h2>🛩️ Flugzeug (Hangar)</h2>
+        <div id="plane-list" class="card-row"></div>
+      </div>
+
+      <div class="menu-section">
+        <h2>🗺️ Map</h2>
+        <div id="map-list" class="card-row"></div>
+      </div>
+
+      <div class="menu-section">
+        <h2>🎯 Mission</h2>
+        <div id="mission-list"></div>
+      </div>
+
+      <button id="btn-start" class="big-btn">▶ &nbsp;Flug starten</button>
+      <button id="btn-install" class="ghost-btn hidden">📱 Als App installieren</button>
+
+      <div class="controls-help">
+        <b>Steuerung:</b> E = Motor · Shift/Strg oder +/− = Gas · ↑↓←→ oder WASD = steuern ·
+        G = Fahrwerk · Leertaste = Bremse · C = Kamera · Esc = Menü<br>
+        Auf dem Handy gibt es Touch-Buttons. Tipp: Erst Motor an, dann Vollgas, bei genug Tempo ↑ drücken!
+      </div>
+      <div class="brand">von <b>vincent.code</b></div>
+    </div>
+  </div>
+
+  <!-- Pause -->
+  <div id="pause" class="hidden">
+    <div class="menu-card small-card">
+      <h1>⏸️ Pause</h1>
+      <button id="btn-resume" class="big-btn">▶ Weiterfliegen</button>
+      <button id="btn-restart" class="ghost-btn">🔄 Flug neu starten</button>
+      <button id="btn-quit" class="ghost-btn">🏠 Zum Hauptmenü</button>
+    </div>
+  </div>
+
+  <div id="corner-brand">vincent.code</div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
