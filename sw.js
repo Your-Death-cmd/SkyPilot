@@ -1,5 +1,5 @@
 /* SkyPilot Service Worker – macht das Spiel als App installierbar und offline spielbar */
-const CACHE = "skypilot-v1";
+const CACHE = "skypilot-v2";
 const FILES = [
   ".",
   "index.html",
@@ -26,7 +26,7 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
+  if (event.request.method !== "GET" || event.request.url.includes("/api/")) return;
   event.respondWith(
     fetch(event.request)
       .then((response) => {

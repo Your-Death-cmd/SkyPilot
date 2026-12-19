@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>SkyPilot – Flugspiel von vincent.code</title>
-<meta name="description" content="SkyPilot: kostenloses Flugspiel im Browser mit verschiedenen Flugzeugen, Maps und Missionen. Als App installierbar.">
+<meta name="description" content="SkyPilot: kostenloses Flugspiel im Browser mit Cockpit, verschiedenen Flugzeugen, Maps, Missionen, Profilen und Rangliste. Als App installierbar.">
 <meta name="theme-color" content="#0b1e3a">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -15,55 +15,129 @@
 <div id="app">
   <canvas id="game"></canvas>
 
-  <!-- HUD -->
+  <!-- HUD oben -->
   <div id="hud" class="hidden">
-    <div id="hud-left">
-      <div class="gauge"><span class="gauge-label">Höhe</span><span class="gauge-value" id="hud-alt">0 m</span></div>
-      <div class="gauge"><span class="gauge-label">Tempo</span><span class="gauge-value" id="hud-speed">0 km/h</span></div>
-      <div class="gauge"><span class="gauge-label">Throttle</span>
-        <div id="throttle-bar"><div id="throttle-fill"></div></div>
-      </div>
-      <div class="gauge small"><span id="hud-engine">🔴 Motor aus</span><span id="hud-gear">🛬 Fahrwerk unten</span></div>
-    </div>
-    <div id="hud-right">
-      <div id="checklist">
-        <div class="check-title">✅ CHECKLISTE</div>
-        <div class="check" id="check-doors">⬜ Türen schließen</div>
-        <div class="check" id="check-engine">⬜ Motor starten (E)</div>
-        <div class="check" id="check-throttle">⬜ Throttle geben (Fn+↑)</div>
-        <div class="check" id="check-takeoff">⬜ Abheben (↑ / W)</div>
-        <div class="check" id="check-gear">⬜ Fahrwerk einfahren (G)</div>
-      </div>
-      <div id="mission-box">
-        <div id="mission-title">🎯 Freier Flug</div>
-        <div id="mission-progress">Viel Spaß beim Fliegen!</div>
-        <div id="mission-bar"><div id="mission-fill"></div></div>
-      </div>
-    </div>
     <div id="hud-top">
       <button id="btn-pause" class="icon-btn" title="Pause / Menü">☰</button>
       <div id="hud-stars">⭐ 0 &nbsp; 🪙 0</div>
-      <button id="btn-camera" class="icon-btn" title="Kamera wechseln">📷</button>
+      <button id="btn-camera" class="icon-btn" title="Kamera wechseln (C)">📷</button>
+    </div>
+    <div id="mission-box">
+      <div id="mission-title">🎯 Freier Flug</div>
+      <div id="mission-progress">Viel Spaß beim Fliegen!</div>
+      <div id="mission-bar"><div id="mission-fill"></div></div>
+    </div>
+    <!-- Checkliste unten rechts wie im echten Simulator -->
+    <div id="checklist">
+      <div class="check-title">✅ CHECKLISTE</div>
+      <div class="check" id="check-doors">⬜ Türen schließen</div>
+      <div class="check" id="check-belts">⬜ Gurte anlegen</div>
+      <div class="check" id="check-engine">⬜ Motor starten (E)</div>
+      <div class="check" id="check-throttle">⬜ Throttle geben (Fn+↑)</div>
+      <div class="check" id="check-takeoff">⬜ Abheben (Pfeil ↓)</div>
+      <div class="check" id="check-gear">⬜ Fahrwerk einfahren (G)</div>
     </div>
     <div id="toast" class="hidden"></div>
     <div id="big-message" class="hidden"></div>
   </div>
 
-  <!-- Touch-Steuerung -->
+  <!-- ============ COCKPIT-PANEL LINKS ============ -->
+  <div id="cockpit" class="hidden">
+    <div class="cockpit-title">✈️ SKYPILOT</div>
+
+    <!-- Throttle-Schieber -->
+    <div class="panel-box">
+      <div class="panel-label">THROTTLE <span id="throttle-pct">0%</span></div>
+      <div id="throttle-track">
+        <div class="throttle-lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div id="throttle-lever"><span></span></div>
+      </div>
+      <div class="throttle-scale"><span>LEERLAUF</span><span>VOLL</span></div>
+    </div>
+
+    <div class="panel-row">
+      <!-- Motor-Knopf -->
+      <button id="btn-engine" class="engine-btn" title="Motor starten/stoppen (E)">
+        <span class="engine-btn-text">MOTOR<br>STARTEN<br>STOPP</span>
+        <span class="lamp" id="lamp-engine"></span>
+      </button>
+      <!-- Künstlicher Horizont -->
+      <div class="instrument">
+        <canvas id="horizon" width="120" height="120"></canvas>
+        <div class="inst-label">HORIZONT</div>
+      </div>
+    </div>
+
+    <div class="panel-row">
+      <!-- Tempo analog -->
+      <div class="instrument">
+        <div class="dial" id="dial-speed">
+          <div class="dial-face"></div>
+          <div class="needle" id="needle-speed"></div>
+          <div class="dial-center"></div>
+          <div class="dial-unit">km/h</div>
+        </div>
+        <div class="inst-label">TEMPO</div>
+      </div>
+      <!-- Höhe analog -->
+      <div class="instrument">
+        <div class="dial" id="dial-alt">
+          <div class="dial-face"></div>
+          <div class="needle" id="needle-alt"></div>
+          <div class="dial-center"></div>
+          <div class="dial-unit">m</div>
+        </div>
+        <div class="inst-label">HÖHE</div>
+      </div>
+    </div>
+
+    <!-- Digitale Anzeigen -->
+    <div class="panel-row digital-row">
+      <div class="digital"><span class="digital-label">HÖHE</span><span class="digital-value" id="dig-alt">0000</span></div>
+      <div class="digital"><span class="digital-label">TEMPO</span><span class="digital-value" id="dig-speed">000</span></div>
+    </div>
+
+    <!-- Schalter -->
+    <div class="panel-box switches">
+      <div class="switch-row"><span>💡 Lichter</span>
+        <button class="toggle" id="sw-lights" aria-label="Lichter an/aus"><i></i></button><span class="lamp" id="lamp-lights"></span></div>
+      <div class="switch-row"><span>🚪 Türen</span>
+        <button class="toggle" id="sw-doors" aria-label="Türen schließen"><i></i></button><span class="lamp" id="lamp-doors"></span></div>
+      <div class="switch-row"><span>💺 Gurte</span>
+        <button class="toggle" id="sw-belts" aria-label="Gurte anlegen"><i></i></button><span class="lamp" id="lamp-belts"></span></div>
+    </div>
+
+    <!-- Knöpfe -->
+    <div class="panel-row btn-row">
+      <button class="cockpit-btn" id="btn-gear">🛬<br>FAHRWERK<span class="lamp" id="lamp-gear"></span></button>
+      <button class="cockpit-btn" id="btn-flaps">🪽<br>KLAPPEN<span class="lamp" id="lamp-flaps"></span></button>
+      <button class="cockpit-btn" id="btn-brake">🛑<br>BREMSE<span class="lamp" id="lamp-brake"></span></button>
+    </div>
+
+    <!-- Steuerhorn -->
+    <div class="panel-box yoke-box">
+      <div class="panel-label">STEUERHORN <small>(ziehen = lenken)</small></div>
+      <div id="yoke-wrap">
+        <div id="yoke">
+          <div class="yoke-handle left"></div>
+          <div class="yoke-bar"></div>
+          <div class="yoke-handle right"></div>
+          <div class="yoke-center">✈️</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Touch-Steuerung rechts (Querformat, verdeckt Cockpit nicht) -->
   <div id="touch-controls" class="hidden">
-    <div class="touch-cluster left">
+    <div class="touch-cluster">
       <button class="touch-btn" data-key="left">◀</button>
       <button class="touch-btn" data-key="right">▶</button>
     </div>
-    <div class="touch-cluster center">
-      <button class="touch-btn small-btn" id="touch-engine">🔴<br>Motor</button>
-      <button class="touch-btn small-btn" id="touch-gear">🛬<br>Fahrwerk</button>
-      <button class="touch-btn small-btn" id="touch-brake">🛑<br>Bremse</button>
-    </div>
-    <div class="touch-cluster right">
+    <div class="touch-cluster">
       <div class="touch-col">
-        <button class="touch-btn" data-key="up">▲</button>
-        <button class="touch-btn" data-key="down">▼</button>
+        <button class="touch-btn" data-key="up" title="Nase hoch">▲</button>
+        <button class="touch-btn" data-key="down" title="Nase runter">▼</button>
       </div>
       <div class="touch-col">
         <button class="touch-btn gas" data-key="throttleUp">Throttle +</button>
@@ -77,8 +151,34 @@
     <div class="menu-card">
       <div class="logo">✈️</div>
       <h1>Sky<span>Pilot</span></h1>
-      <p class="subtitle">Dein Flugspiel mit Flugzeugen, Maps &amp; Missionen</p>
+      <p class="subtitle">Dein Flugspiel mit Cockpit, Flugzeugen, Maps &amp; Missionen</p>
       <div id="menu-stats">⭐ 0 Sterne &nbsp;·&nbsp; 🪙 0 Münzen &nbsp;·&nbsp; 🎯 0/8 Missionen</div>
+
+      <!-- Konto / Profil / Rangliste -->
+      <div class="menu-section" id="account-section">
+        <h2>👤 Profil</h2>
+        <div id="auth-logged-out">
+          <div class="auth-row">
+            <input id="auth-name" type="text" placeholder="Spielername" maxlength="24" autocomplete="username">
+            <input id="auth-pass" type="password" placeholder="Passwort" maxlength="100" autocomplete="current-password">
+          </div>
+          <div class="auth-row">
+            <button id="btn-login" class="auth-btn">🔑 Anmelden</button>
+            <button id="btn-register" class="auth-btn alt">✨ Registrieren</button>
+          </div>
+          <div id="auth-msg" class="auth-msg"></div>
+          <div class="auth-hint">Ohne Konto kannst du als Gast spielen. Mit Konto werden Münzen, Sterne und Missionen gespeichert und du stehst in der Rangliste.</div>
+        </div>
+        <div id="auth-logged-in" class="hidden">
+          <div id="profile-box"></div>
+          <button id="btn-logout" class="ghost-btn small-ghost">Abmelden</button>
+        </div>
+      </div>
+
+      <div class="menu-section">
+        <h2>🏆 Rangliste</h2>
+        <div id="rank-list"><div class="rank-empty">Lädt …</div></div>
+      </div>
 
       <div class="menu-section">
         <h2>🛩️ Flugzeug (Hangar)</h2>
@@ -102,7 +202,8 @@
         <b>PC-Steuerung wie Google Earth Pro:</b> Fn+↑ (Page Up) = Throttle stärker · Fn+↓ (Page Down) = Throttle schwächer ·
         ↓ = Nase hoch / steigen · ↑ = Nase runter / sinken · ←→ = rollen/lenken ·
         G = Fahrwerk · F = Klappen · , und . = Bremse · Leertaste = Pause · E = Motor · C = Kamera<br>
-        Auf dem Handy gibt es Touch-Buttons. Tipp: Erst Motor an, dann Fn+↑ für Voll-Throttle, bei genug Tempo ↓ drücken zum Abheben!
+        Im Cockpit kannst du alle Knöpfe, Schalter, den Throttle-Schieber und das Steuerhorn auch mit Maus/Finger bedienen.
+        Tipp: Türen + Gurte, Motor an, dann Fn+↑ für Voll-Throttle, bei genug Tempo ↓ drücken zum Abheben!
       </div>
       <div class="brand">von <b>vincent.code</b></div>
     </div>
@@ -116,6 +217,13 @@
       <button id="btn-restart" class="ghost-btn">🔄 Flug neu starten</button>
       <button id="btn-quit" class="ghost-btn">🏠 Zum Hauptmenü</button>
     </div>
+  </div>
+
+  <!-- Querformat-Hinweis -->
+  <div id="rotate-overlay">
+    <div class="rotate-phone">📱</div>
+    <div class="rotate-text">Bitte Handy quer drehen</div>
+    <div class="rotate-sub">SkyPilot spielt sich im Querformat wie ein echter Flugsimulator ✈️</div>
   </div>
 
   <div id="corner-brand">vincent.code</div>

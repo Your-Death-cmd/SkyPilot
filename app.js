@@ -39,7 +39,8 @@ const MISSIONS = [
 
 /* ---------------- Speicherstand ---------------- */
 const SAVE_KEY = "skypilot-save-v1";
-let save = { plane:"klein", map:"insel", mission:"start", coins:0, stars:0, completed:[] };
+let save = { plane:"klein", map:"insel", mission:"start", coins:0, stars:0, completed:[], flights:0, bestAlt:0 };
+let auth = null; try { auth = JSON.parse(localStorage.getItem("skypilot-auth")); } catch(e) {}
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && typeof s === "object") save = Object.assign(save, s); } catch (e) {}
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 const plane = () => PLANES.find(p => p.id === save.plane) || PLANES[0];
@@ -89,7 +90,8 @@ function resetFlight(demo) {
     engine: !!demo, gear: !demo, pitch:0, roll:0, vy:0,
     distance:0, airborne: !!demo, wasAirborne:false, landed:false, crashed:false,
     flightTime:0, airTime:0, rings:0, starsGot:0, maxAlt: demo?55:0, maxSpeed:0,
-    missionDone:false, camera:0, flaps:false, shake:0, gearCycled:false, tookOff:false,
+    missionDone:false, camera: demo ? 0 : 2, flaps:false, shake:0, gearCycled:false, tookOff:false,
+    lights:true, doors:false, belts:false, yokePitch:0, yokeRoll:0,
   };
   objects = []; nextSpawnZ = 350;
   spawnAhead();
@@ -101,6 +103,10 @@ function spawnAhead() {
     // Landschafts-Objekte links und rechts
     for (const side of [-1, 1]) {
       if (Math.random() < 0.85) objects.push({ type:"scenery", z: z + Math.random()*50, x: side*(42 + Math.random()*95), seed: Math.random(), taken:false });
+    }
+    if (z > 300 && z % 4500 < 130) {
+      objects.push({ type:"tower", z: z + 60, x: 58, seed: Math.random(), taken:false });
+      objects.push({ type:"hangar", z: z + 320, x: -62, seed: Math.random(), taken:false });
     }
     // Ringe und Sterne abwechselnd in der Luft
     const n = Math.round(z / 260);
@@ -128,7 +134,7 @@ const keys = {};
 function toggleEngine() {
   if (!flying || paused) return;
   S.engine = !S.engine;
-  toast(S.engine ? "🟢 Motor läuft! Jetzt Throttle geben (Shift / Throttle +)" : "🔴 Motor aus");
+  toast(S.engine ? "🟢 Motor läuft! Jetzt Throttle geben (Fn+↑ / Schieber)" : "🔴 Motor aus");
   updateChecklist();
 }
 function toggleGear() {
@@ -139,6 +145,12 @@ function toggleGear() {
   toast(S.gear ? "🛬 Fahrwerk unten – bereit zur Landung" : "✈️ Fahrwerk eingefahren");
   updateChecklist();
 }
+function toggleFlaps() {
+  if (!flying || paused) return;
+  S.flaps = !S.flaps;
+  toast(S.flaps ? "🪽 Klappen raus – langsamer fliegen" : "🪽 Klappen rein");
+}
+function toggleLights() { if (!flying || paused) return; S.lights = !S.lights; toast(S.lights ? "💡 Lichter an" : "💡 Lichter aus"); }
 window.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
   if (["arrowup","arrowdown","arrowleft","arrowright"," ","pageup","pagedown"].includes(k)) e.preventDefault();
@@ -148,14 +160,15 @@ window.addEventListener("keydown", (e) => {
   if (k === "g") toggleGear();
   if (k === "c") cycleCamera();
   if ((k === "escape" || k === " ") && flying) setPaused(!paused);
-  if (k === "f" && flying && !paused) { S.flaps = !S.flaps; toast(S.flaps ? "🪽 Klappen raus – langsamer fliegen" : "🪽 Klappen rein"); }
+  if (k === "f") toggleFlaps();
+  if (k === "l") toggleLights();
   if (k === "enter" && !flying) startFlight();
 });
 window.addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = false; });
 function cycleCamera() {
   if (!flying) return;
-  S.camera = (S.camera + 1) % 3;
-  toast(["📷 Kamera: Hinter dem Flugzeug","📷 Kamera: Weit weg","📷 Kamera: Cockpit"][S.camera], 1500);
+  S.camera = S.camera === 2 ? 0 : S.camera === 0 ? 1 : 2;
+  toast({2:"📷 Kamera: Cockpit",0:"📷 Kamera: Hinter dem Flugzeug",1:"📷 Kamera: Weit weg"}[S.camera], 1500);
 }
 document.querySelectorAll(".touch-btn[data-key]").forEach(btn => {
   const key = btn.dataset.key;
@@ -167,12 +180,42 @@ document.querySelectorAll(".touch-btn[data-key]").forEach(btn => {
   btn.addEventListener("pointercancel", off);
   btn.addEventListener("contextmenu", e => e.preventDefault());
 });
-$("touch-engine").addEventListener("click", toggleEngine);
-$("touch-gear").addEventListener("click", toggleGear);
-const brakeBtn = $("touch-brake");
-brakeBtn.addEventListener("pointerdown", e => { e.preventDefault(); keys["brake"] = true; brakeBtn.classList.add("active"); });
+/* ---- Cockpit-Bedienelemente (alle echt anklickbar) ---- */
+$("btn-engine").addEventListener("click", toggleEngine);
+$("btn-gear").addEventListener("click", toggleGear);
+$("btn-flaps").addEventListener("click", toggleFlaps);
+$("sw-lights").addEventListener("click", toggleLights);
+$("sw-doors").addEventListener("click", () => { if (flying && !paused) { S.doors = !S.doors; toast(S.doors ? "🚪 Türen geschlossen" : "🚪 Türen offen"); updateChecklist(); } });
+$("sw-belts").addEventListener("click", () => { if (flying && !paused) { S.belts = !S.belts; toast(S.belts ? "💺 Gurte angelegt" : "💺 Gurte offen"); updateChecklist(); } });
+const brakeBtn = $("btn-brake");
+brakeBtn.addEventListener("pointerdown", e => { e.preventDefault(); keys["brake"] = true; brakeBtn.classList.add("held"); });
 ["pointerup","pointerleave","pointercancel"].forEach(ev =>
-  brakeBtn.addEventListener(ev, () => { keys["brake"] = false; brakeBtn.classList.remove("active"); }));
+  brakeBtn.addEventListener(ev, () => { keys["brake"] = false; brakeBtn.classList.remove("held"); }));
+/* Throttle-Schieber ziehen/klicken */
+(function () {
+  const track = $("throttle-track"); let dragging = false;
+  const setFromEvent = (e) => {
+    if (!flying || paused) return;
+    const r = track.getBoundingClientRect();
+    S.throttle = Math.max(0, Math.min(1, (e.clientX - r.left - 14) / (r.width - 28)));
+  };
+  track.addEventListener("pointerdown", e => { dragging = true; track.setPointerCapture(e.pointerId); setFromEvent(e); });
+  track.addEventListener("pointermove", e => { if (dragging) setFromEvent(e); });
+  ["pointerup","pointercancel"].forEach(ev => track.addEventListener(ev, () => dragging = false));
+})();
+/* Steuerhorn ziehen: links/rechts = rollen, runter ziehen = Nase hoch, hoch schieben = Nase runter */
+(function () {
+  const wrap = $("yoke-wrap"); let dragging = false;
+  const setFromEvent = (e) => {
+    if (!flying || paused) return;
+    const r = wrap.getBoundingClientRect();
+    S.yokeRoll = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2.4));
+    S.yokePitch = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2.4));
+  };
+  wrap.addEventListener("pointerdown", e => { dragging = true; wrap.setPointerCapture(e.pointerId); setFromEvent(e); });
+  wrap.addEventListener("pointermove", e => { if (dragging) setFromEvent(e); });
+  ["pointerup","pointercancel"].forEach(ev => wrap.addEventListener(ev, () => { dragging = false; S.yokePitch = 0; S.yokeRoll = 0; }));
+})();
 function input(name) {
   switch (name) {
     case "up": return keys["arrowdown"] || keys["w"] || keys["up"]; // Google Earth Pro: Pfeil runter = Nase hoch
@@ -194,7 +237,8 @@ function setCheck(id, done) {
 }
 function updateChecklist() {
   if (!S) return;
-  setCheck("check-doors", true);
+  setCheck("check-doors", S.doors);
+  setCheck("check-belts", S.belts);
   setCheck("check-engine", S.engine);
   setCheck("check-throttle", S.throttle > 0.45);
   setCheck("check-takeoff", S.tookOff);
@@ -203,7 +247,7 @@ function updateChecklist() {
 function missionProgress() {
   const m = mission();
   switch (m.id) {
-    case "start": return [S.tookOff ? 1 : 0, m.target, S.tookOff ? "Abgehoben!" : "Motor an (E), Voll-Throttle, dann ↑"];
+    case "start": return [S.tookOff ? 1 : 0, m.target, S.tookOff ? "Abgehoben!" : "Türen+Gurte, Motor an (E), Voll-Throttle, dann Pfeil ↓"];
     case "ringe": return [S.rings, m.target, `${S.rings} von ${m.target} Ringen`];
     case "sterne": return [S.starsGot, m.target, `${S.starsGot} von ${m.target} Sternen`];
     case "hoehe": return [Math.floor(S.maxAlt), m.target, `Höchste Höhe: ${Math.floor(S.maxAlt)} m`];
@@ -237,7 +281,7 @@ function checkMission() {
       save.coins += Math.round(m.reward / 4);
       save.stars += 1;
     }
-    persist(); buildMenu();
+    persist(); buildMenu(); syncScore();
     bigMessage(`🎉 Mission geschafft!<br><span style="font-size:.55em">${m.emoji} ${m.name} · +🪙 ${firstTime ? m.reward : Math.round(m.reward/4)} · +⭐ ${firstTime ? 3 : 1}</span>`);
     launchConfetti();
   }
@@ -262,8 +306,8 @@ function update(dt) {
   S.speed = Math.max(0, S.speed);
   S.maxSpeed = Math.max(S.maxSpeed, S.speed);
   // Steuern
-  const pitchIn = (input("up") ? 1 : 0) - (input("down") ? 1 : 0);
-  const rollIn = (input("right") ? 1 : 0) - (input("left") ? 1 : 0);
+  const pitchIn = Math.max(-1, Math.min(1, (input("up") ? 1 : 0) - (input("down") ? 1 : 0) + (S.yokePitch || 0)));
+  const rollIn = Math.max(-1, Math.min(1, (input("right") ? 1 : 0) - (input("left") ? 1 : 0) + (S.yokeRoll || 0)));
   S.pitch += (pitchIn - S.pitch) * Math.min(1, dt * 5);
   S.roll += (rollIn - S.roll) * Math.min(1, dt * 5);
   const steerPower = p.handling * (S.airborne ? 26 + S.speed * 0.10 : Math.min(S.speed * 0.35, 16));
@@ -282,12 +326,14 @@ function update(dt) {
   } else {
     S.airTime += dt;
     let vy = S.pitch * (8 + Math.max(0, lift) * 0.10);
-    if (lift < 0) vy += lift * 0.22; // zu langsam = sinken (Strömungsabriss)
+    if (S.flaps) vy += 2.2; // Klappen geben Auftrieb bei wenig Tempo
+    if (lift < (S.flaps ? -28 : 0)) vy += (lift + (S.flaps ? 28 : 0)) * 0.22; // zu langsam = sinken
     if (!S.gear) vy += 1.2;
     S.vy += (vy - S.vy) * Math.min(1, dt * 3.5);
     S.vy = Math.max(-32, Math.min(34, S.vy));
     S.alt += S.vy * dt;
     S.maxAlt = Math.max(S.maxAlt, S.alt);
+    if (S.alt > (save.bestAlt || 0)) { save.bestAlt = Math.floor(S.alt); }
     if (S.alt <= 0) { S.alt = 0; touchDown(); }
   }
   // Strecke & Objekte
@@ -338,11 +384,51 @@ function touchDown() {
   updateChecklist();
 }
 function updateHUD() {
-  $("hud-alt").textContent = Math.round(S.alt) + " m";
-  $("hud-speed").textContent = Math.round(S.speed) + " km/h";
-  $("throttle-fill").style.width = Math.round(S.throttle * 100) + "%";
-  $("hud-engine").textContent = S.engine ? "🟢 Motor läuft" : "🔴 Motor aus (E)";
-  $("hud-gear").textContent = S.gear ? "🛬 Fahrwerk unten" : "✈️ Fahrwerk oben (G)";
+  $("hud-stars").textContent = `⭐ ${save.stars}   🪙 ${save.coins}`;
+  // Throttle-Schieber + Lichter
+  $("throttle-lever").style.left = (8 + S.throttle * 84) + "%";
+  $("throttle-pct").textContent = Math.round(S.throttle * 100) + "%";
+  document.querySelectorAll(".throttle-lights i").forEach((el, i) => {
+    el.classList.toggle("on", S.throttle >= (i + 1) / 7 - 0.02);
+    el.classList.toggle("hot", i >= 5);
+  });
+  // Analog-Nadeln + Digitalanzeigen
+  $("needle-speed").style.transform = `rotate(${-120 + Math.min(1, S.speed / 800) * 240}deg)`;
+  $("needle-alt").style.transform = `rotate(${-120 + ((S.alt % 1000) / 1000) * 240}deg)`;
+  $("dig-alt").textContent = String(Math.round(S.alt)).padStart(4, "0");
+  $("dig-speed").textContent = String(Math.round(S.speed)).padStart(3, "0");
+  // Lampen + Schalter
+  $("lamp-engine").classList.toggle("on", S.engine);
+  $("lamp-gear").classList.toggle("on", S.gear);
+  $("lamp-flaps").classList.toggle("on", S.flaps);
+  $("lamp-brake").classList.toggle("on", !!input("brake"));
+  $("lamp-lights").classList.toggle("on", S.lights);
+  $("lamp-doors").classList.toggle("on", S.doors);
+  $("lamp-belts").classList.toggle("on", S.belts);
+  $("sw-lights").classList.toggle("on", S.lights);
+  $("sw-doors").classList.toggle("on", S.doors);
+  $("sw-belts").classList.toggle("on", S.belts);
+  // Steuerhorn bewegt sich mit
+  $("yoke").style.transform = `translate(-50%,-50%) translate(${S.roll * 16}px, ${S.pitch * 13}px) rotate(${S.roll * 26}deg)`;
+  drawHorizon();
+}
+function drawHorizon() {
+  const c = $("horizon"); if (!c) return;
+  const g = c.getContext("2d"), w = c.width, h = c.height, cx = w/2, cy = h/2;
+  g.clearRect(0, 0, w, h);
+  g.save();
+  g.beginPath(); g.arc(cx, cy, cx - 2, 0, 7); g.clip();
+  g.translate(cx, cy); g.rotate(-S.roll * 0.65); g.translate(0, S.pitch * 26);
+  g.fillStyle = "#2f9be8"; g.fillRect(-w, -h, w*2, h);
+  g.fillStyle = "#8a5a2b"; g.fillRect(-w, 0, w*2, h);
+  g.fillStyle = "#fff"; g.fillRect(-w, -1.5, w*2, 3);
+  g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 2;
+  for (const dy of [-32, -16, 16, 32]) { g.beginPath(); g.moveTo(-16, dy); g.lineTo(16, dy); g.stroke(); }
+  g.restore();
+  // Festes Flugzeug-Symbol
+  g.strokeStyle = "#ffd23f"; g.lineWidth = 4; g.lineCap = "round";
+  g.beginPath(); g.moveTo(cx - 34, cy); g.lineTo(cx - 10, cy); g.lineTo(cx, cy + 7); g.lineTo(cx + 10, cy); g.lineTo(cx + 34, cy); g.stroke();
+  g.fillStyle = "#ffd23f"; g.beginPath(); g.arc(cx, cy, 3.5, 0, 7); g.fill();
 }
 
 /* ---------------- Konfetti ---------------- */
@@ -365,11 +451,16 @@ function drawConfetti(dt) {
 }
 
 /* ---------------- Zeichnen (Pseudo-3D) ---------------- */
+function viewCX() {
+  const cp = $("cockpit");
+  const cw = flying && cp && !cp.classList.contains("hidden") ? cp.offsetWidth : 0;
+  return cw + (W - cw) / 2;
+}
 function project(worldX, worldY, dz, horizon) {
   const focal = H * 1.05;
   const scale = focal / (dz + 45);
   return {
-    x: W/2 + (worldX - S.x * 0.72) * scale,
+    x: viewCX() + (worldX - S.x * 0.72) * scale,
     y: horizon + (S.alt + 9 - worldY) * scale,
     scale,
   };
@@ -390,13 +481,47 @@ function drawScenery(o, horizon, m) {
   const base = project(o.x, 0, dz, horizon);
   const s = base.scale;
   if (base.x < -220 || base.x > W + 220) return;
-  const hgt = (m.object === "building" ? 34 + o.seed * 55 : 13 + o.seed * 10) * s;
+  const hgt = (o.type === "tower" ? 46 : o.type === "hangar" ? 20 : m.object === "building" ? 34 + o.seed * 55 : 13 + o.seed * 10) * s;
   if (hgt < 2) return;
   ctx.save(); ctx.translate(base.x, base.y);
-  if (m.object === "building") {
+  // Schatten
+  ctx.fillStyle = "rgba(0,0,0,.22)";
+  ctx.beginPath(); ctx.ellipse(3*s, 0, 13*s, 2.2*s, 0, 0, 7); ctx.fill();
+  if (o.type === "tower") {
+    const th = 46 * s, tw = 9 * s;
+    const grad = ctx.createLinearGradient(-tw/2, 0, tw/2, 0);
+    grad.addColorStop(0, "#8b95a7"); grad.addColorStop(0.5, "#d7dee9"); grad.addColorStop(1, "#6b7689");
+    ctx.fillStyle = grad; ctx.fillRect(-tw/2, -th, tw, th);
+    ctx.fillStyle = "#334155";
+    for (let j = 0; j < 5; j++) ctx.fillRect(-tw*0.28, -th + (j+0.7)*th/6, tw*0.56, Math.max(1.5, 2.2*s));
+    // Kanzel mit Glas
+    ctx.fillStyle = "#1e293b"; ctx.fillRect(-tw*0.95, -th - 9*s, tw*1.9, 9*s);
+    ctx.fillStyle = S.lights ? "#a5f3fc" : "#38bdf8";
+    ctx.fillRect(-tw*0.85, -th - 8*s, tw*1.7, 5.5*s);
+    ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.fillRect(-tw*0.85, -th - 8*s, tw*0.5, 5.5*s);
+    ctx.fillStyle = "#111827"; ctx.fillRect(-tw*1.05, -th - 11*s, tw*2.1, 2.4*s);
+    ctx.strokeStyle = "#111827"; ctx.lineWidth = Math.max(1, 0.8*s);
+    ctx.beginPath(); ctx.moveTo(0, -th - 11*s); ctx.lineTo(0, -th - 19*s); ctx.stroke();
+    if (S.lights) { ctx.fillStyle = "#ff4444"; ctx.beginPath(); ctx.arc(0, -th - 19*s, Math.max(1.5, 1.4*s), 0, 7); ctx.fill(); }
+  } else if (o.type === "hangar") {
+    const hw = 44 * s, hh = 20 * s;
+    const grad = ctx.createLinearGradient(0, -hh, 0, 0);
+    grad.addColorStop(0, "#a9744f"); grad.addColorStop(1, "#6e4525");
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.moveTo(-hw/2, 0); ctx.lineTo(-hw/2, -hh*0.55);
+    ctx.quadraticCurveTo(0, -hh*1.25, hw/2, -hh*0.55); ctx.lineTo(hw/2, 0); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = Math.max(1, 0.7*s);
+    for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(i*hw/8, 0); ctx.lineTo(i*hw/8, -hh*0.72); ctx.stroke(); }
+    ctx.fillStyle = "#2b2118"; ctx.fillRect(-hw*0.3, -hh*0.62, hw*0.6, hh*0.62);
+    ctx.fillStyle = S.lights ? "rgba(255,220,120,.9)" : "rgba(120,90,60,.8)";
+    ctx.fillRect(-hw*0.3, -hh*0.62, hw*0.6, 2.2*s);
+  } else if (m.object === "building") {
     const wdt = 17 * s;
-    ctx.fillStyle = ["#475569","#64748b","#7c5c4c","#546e7a"][Math.floor(o.seed*4)%4];
-    ctx.fillRect(-wdt/2, -hgt, wdt, hgt);
+    const bc = ["#475569","#64748b","#7c5c4c","#546e7a"][Math.floor(o.seed*4)%4];
+    const bg = ctx.createLinearGradient(-wdt/2, 0, wdt/2, 0);
+    bg.addColorStop(0, shade(bc, -28)); bg.addColorStop(0.55, bc); bg.addColorStop(1, shade(bc, -42));
+    ctx.fillStyle = bg; ctx.fillRect(-wdt/2, -hgt, wdt, hgt);
+    ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(-wdt/2, -hgt, wdt, Math.max(1.5, 1.6*s));
     ctx.fillStyle = "rgba(255,220,120,.95)";
     const cols = 3, rows = Math.max(2, Math.floor(hgt / (7*s+2)));
     for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++)
@@ -469,6 +594,23 @@ function drawPlane(cx, cy, size, t) {
   ctx.beginPath(); ctx.ellipse(0, -22*u, 15*u, 17*u, 0, 0, 7); ctx.fill();
   ctx.fillStyle = "rgba(255,255,255,.55)";
   ctx.beginPath(); ctx.ellipse(-5*u, -28*u, 6*u, 8*u, -0.4, 0, 7); ctx.fill();
+  // Fensterreihe
+  ctx.fillStyle = "#bae6fd";
+  for (const wy of [-6, 4, 14]) for (const wx of [-17, 17]) {
+    ctx.beginPath(); ctx.ellipse(wx*u, wy*u, 4.6*u, 5.6*u, 0, 0, 7); ctx.fill();
+  }
+  ctx.strokeStyle = p.accent; ctx.lineWidth = 4*u;
+  ctx.beginPath(); ctx.moveTo(-24*u, 20*u); ctx.quadraticCurveTo(0, 27*u, 24*u, 20*u); ctx.stroke();
+  // Positionslichter an den Flügelspitzen
+  if (S.lights) {
+    for (const [lx, lc] of [[-116, "#ff4444"], [116, "#44ff88"]]) {
+      const lg = ctx.createRadialGradient(lx*u, wingY + 20*u, 1, lx*u, wingY + 20*u, 17*u);
+      lg.addColorStop(0, lc); lg.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx*u, wingY + 20*u, 17*u, 0, 7); ctx.fill();
+      ctx.fillStyle = lc; ctx.beginPath(); ctx.arc(lx*u, wingY + 20*u, 3.4*u, 0, 7); ctx.fill();
+    }
+    ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(0, 47*u, 3*u, 0, 7); ctx.fill();
+  }
   // Leitwerk
   ctx.fillStyle = p.accent;
   ctx.beginPath(); ctx.moveTo(-5*u, 24*u); ctx.lineTo(0, -2*u); ctx.lineTo(5*u, 24*u); ctx.closePath(); ctx.fill();
@@ -543,7 +685,7 @@ function render(t, dt) {
   for (const c of clouds) {
     let dz = (c.z - (S.distance % 3000) + 3000) % 3000;
     const scale = 900 / (dz + 260);
-    const cx = W/2 + c.x * W * 0.75 - S.x * scale * 2;
+    const cx = viewCX() + c.x * W * 0.75 - S.x * scale * 2;
     const cy = horizon - 40 - c.y * H * 0.75 + S.alt * scale * 0.35;
     const r = 26 * c.s * scale;
     if (r < 2 || cy > horizon) continue;
@@ -584,6 +726,16 @@ function render(t, dt) {
       ctx.fillRect(-20, Math.min(y1, y2), W + 40, Math.abs(y1 - y2) + 1);
     }
   }
+  // Boden-Textur: kleine Punkte/Steine/Grasbüschel
+  for (let i = 0; i < 90; i++) {
+    const dz = ((i * 173) % 2400) + 20 - (S.distance % 173);
+    const wx = ((i * 37) % 280) - 140;
+    if (Math.abs(wx) < 20) continue;
+    const pt = project(wx, 0, dz, horizon);
+    if (pt.y > H || pt.x < 0 || pt.x > W) continue;
+    ctx.fillStyle = i % 3 ? "rgba(0,0,0,.16)" : "rgba(255,255,255,.20)";
+    ctx.beginPath(); ctx.ellipse(pt.x, pt.y, Math.max(1, pt.scale * 1.5), Math.max(0.6, pt.scale * 0.45), 0, 0, 7); ctx.fill();
+  }
   // Startbahn
   const nearL = project(-17, 0, -6, horizon), nearR = project(17, 0, -6, horizon);
   const farL = project(-17, 0, 2800, horizon), farR = project(17, 0, 2800, horizon);
@@ -600,6 +752,11 @@ function render(t, dt) {
     ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.lineTo(c.x,c.y); ctx.lineTo(d.x,d.y); ctx.closePath(); ctx.fill();
     for (const side of [-17.5, 17.5]) {
       const e = project(side, 0, dz, horizon);
+      if (S.lights) {
+        const lg = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, Math.max(3, e.scale * 3.2));
+        lg.addColorStop(0, "rgba(255,220,90,.95)"); lg.addColorStop(1, "rgba(255,220,90,0)");
+        ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(e.x, e.y, Math.max(3, e.scale * 3.2), 0, 7); ctx.fill();
+      }
       ctx.fillStyle = "#ffd23f";
       ctx.beginPath(); ctx.arc(e.x, e.y, Math.max(1, e.scale * 0.55), 0, 7); ctx.fill();
     }
@@ -628,19 +785,19 @@ function render(t, dt) {
   if (S.alt < 130) {
     const g = project(S.x, 0, 26, horizon);
     ctx.fillStyle = `rgba(0,0,0,${0.34 * (1 - S.alt/130)})`;
-    ctx.beginPath(); ctx.ellipse(W/2, Math.min(g.y, H - 26), 92 - S.alt*0.35, 15, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(viewCX(), Math.min(g.y, H - 26), 92 - S.alt*0.35, 15, 0, 0, 7); ctx.fill();
   }
   // Flugzeug
   if (S.camera !== 2) {
     const size = S.camera === 1 ? Math.min(W, H) * 0.30 : Math.min(W, H) * 0.46;
     const bob = S.airborne ? Math.sin(t * 2.2) * 4 : (S.speed > 5 ? Math.sin(t * 26) * Math.min(3, S.speed/60) : 0);
-    drawPlane(W/2 + S.roll * 14, H * 0.74 - S.pitch * 20 + bob, size, t);
+    drawPlane(viewCX() + S.roll * 14, H * 0.74 - S.pitch * 20 + bob, size, t);
   } else {
     // Cockpit-Rahmen
     ctx.strokeStyle = "rgba(15,23,42,.9)"; ctx.lineWidth = Math.max(14, W * 0.035);
-    ctx.beginPath(); ctx.ellipse(W/2, H * 1.08, W * 0.62, H * 0.62, 0, Math.PI, 2 * Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(viewCX(), H * 1.08, W * 0.62, H * 0.62, 0, Math.PI, 2 * Math.PI); ctx.stroke();
     ctx.fillStyle = "rgba(8,20,40,.92)";
-    ctx.beginPath(); ctx.ellipse(W/2, H * 1.16, W * 0.58, H * 0.42, 0, Math.PI, 2 * Math.PI); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(viewCX(), H * 1.16, W * 0.58, H * 0.42, 0, Math.PI, 2 * Math.PI); ctx.fill();
   }
   // Tempo-Linien
   if (S.speed > 300) {
@@ -649,8 +806,8 @@ function render(t, dt) {
       const a = (i / 14) * Math.PI * 2 + t * 0.7;
       const r1 = Math.min(W,H) * (0.34 + ((i*37 + Math.floor(t*9)) % 10) / 55);
       ctx.beginPath();
-      ctx.moveTo(W/2 + Math.cos(a)*r1, H/2 + Math.sin(a)*r1);
-      ctx.lineTo(W/2 + Math.cos(a)*(r1+42), H/2 + Math.sin(a)*(r1+42));
+      ctx.moveTo(viewCX() + Math.cos(a)*r1, H/2 + Math.sin(a)*r1);
+      ctx.lineTo(viewCX() + Math.cos(a)*(r1+42), H/2 + Math.sin(a)*(r1+42));
       ctx.stroke();
     }
   }
@@ -665,9 +822,12 @@ function startFlight() {
   $("menu").classList.add("hidden");
   $("pause").classList.add("hidden");
   $("hud").classList.remove("hidden");
+  $("cockpit").classList.remove("hidden");
   $("touch-controls").classList.remove("hidden");
-  updateHUD(); updateMissionBox();
-  bigMessage(`🛫 ${plane().name} auf ${map().name}<br><span style="font-size:.48em">E drücken: Motor starten!</span>`, 2600);
+  save.flights = (save.flights || 0) + 1; persist(); syncScore();
+  if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(() => {});
+  updateHUD(); updateMissionBox(); updateChecklist();
+  bigMessage(`🛫 ${plane().name} auf ${map().name}<br><span style="font-size:.48em">Checkliste: Türen + Gurte, dann Motor starten!</span>`, 2600);
 }
 function setPaused(v) {
   if (!flying) return;
@@ -678,7 +838,9 @@ function quitToMenu() {
   flying = false; paused = false;
   $("pause").classList.add("hidden");
   $("hud").classList.add("hidden");
+  $("cockpit").classList.add("hidden");
   $("touch-controls").classList.add("hidden");
+  syncScore(); loadRank();
   $("menu").classList.remove("hidden");
   buildMenu(); resetFlight(true);
 }
@@ -708,14 +870,106 @@ if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 }
 
+
+/* ---------------- Konto, Profil, Rangliste ---------------- */
+async function api(path, opts) {
+  const r = await fetch(path, Object.assign({ headers: { "Content-Type": "application/json" } }, opts || {}));
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || "Server nicht erreichbar");
+  return data;
+}
+function authHeaders() { return auth && auth.token ? { Authorization: "Bearer " + auth.token } : {}; }
+function applyProfile(pr) {
+  if (!pr) return;
+  save.coins = Math.max(save.coins, pr.coins || 0);
+  save.stars = Math.max(save.stars, pr.stars || 0);
+  save.flights = Math.max(save.flights || 0, pr.flights || 0);
+  save.bestAlt = Math.max(save.bestAlt || 0, pr.bestAlt || 0);
+  for (const id of pr.completed || []) if (!save.completed.includes(id)) save.completed.push(id);
+  persist(); buildMenu(); renderProfile(pr);
+}
+function renderProfile(pr) {
+  const box = $("profile-box");
+  if (!auth) { $("auth-logged-out").classList.remove("hidden"); $("auth-logged-in").classList.add("hidden"); return; }
+  $("auth-logged-out").classList.add("hidden");
+  $("auth-logged-in").classList.remove("hidden");
+  const p = pr || {};
+  const points = p.points != null ? p.points : save.coins + save.stars * 10 + save.completed.length * 100;
+  box.innerHTML = `<span class="pname">✈️ ${escapeHtml(auth.name)}</span><br>` +
+    `🏆 ${points} Punkte · 🪙 ${save.coins} Münzen · ⭐ ${save.stars} Sterne<br>` +
+    `🎯 ${save.completed.length} Missionen · 🛫 ${save.flights || 0} Flüge · ☁️ Beste Höhe: ${save.bestAlt || 0} m`;
+}
+function escapeHtml(t) { return String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+let syncTimer = null;
+function syncScore() {
+  if (!auth || !auth.token) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(async () => {
+    try {
+      const d = await api("/api/score", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, authHeaders()),
+        body: JSON.stringify({ coins: save.coins, stars: save.stars, completed: save.completed, flights: save.flights || 0, bestAlt: save.bestAlt || 0 }) });
+      renderProfile(d.profile);
+    } catch (e) { /* offline als Gast weiterspielen */ }
+  }, 400);
+}
+async function loadRank() {
+  const el = $("rank-list");
+  try {
+    const d = await api("/api/rank");
+    if (!d.rank.length) { el.innerHTML = '<div class="rank-empty">Noch keine Spieler – registriere dich und werde Erster! 🏆</div>'; return; }
+    const medals = ["🥇","🥈","🥉"];
+    el.innerHTML = d.rank.map((r, i) =>
+      `<div class="rank-row ${auth && r.name.toLowerCase() === auth.name.toLowerCase() ? "me" : ""}">
+         <span class="rank-pos">${medals[i] || (i + 1) + "."}</span>
+         <span class="rank-name">${escapeHtml(r.name)}${auth && r.name.toLowerCase() === auth.name.toLowerCase() ? " (du)" : ""}</span>
+         <span class="rank-vals">🪙 ${r.coins} · ⭐ ${r.stars} · 🎯 ${r.missions}</span>
+         <span class="rank-points">${r.points} Punkte</span>
+       </div>`).join("");
+  } catch (e) {
+    el.innerHTML = '<div class="rank-empty">Rangliste gerade nicht erreichbar (Gast-Modus geht trotzdem).</div>';
+  }
+}
+async function doAuth(kind) {
+  const name = $("auth-name").value.trim(), password = $("auth-pass").value;
+  const msg = $("auth-msg");
+  msg.className = "auth-msg"; msg.textContent = "⏳ Einen Moment …";
+  try {
+    const d = await api("/api/" + kind, { method: "POST", body: JSON.stringify({ name, password }) });
+    auth = { token: d.token, name: d.profile.name };
+    try { localStorage.setItem("skypilot-auth", JSON.stringify(auth)); } catch (e) {}
+    $("auth-pass").value = "";
+    applyProfile(d.profile);
+    msg.className = "auth-msg ok";
+    msg.textContent = kind === "register" ? "🎉 Konto erstellt – willkommen, " + d.profile.name + "!" : "👋 Willkommen zurück, " + d.profile.name + "!";
+    syncScore(); loadRank();
+  } catch (e) { msg.textContent = "⚠️ " + e.message; }
+}
+$("btn-login").addEventListener("click", () => doAuth("login"));
+$("btn-register").addEventListener("click", () => doAuth("register"));
+$("auth-pass").addEventListener("keydown", e => { if (e.key === "Enter") doAuth("login"); });
+$("btn-logout").addEventListener("click", () => {
+  auth = null;
+  try { localStorage.removeItem("skypilot-auth"); } catch (e) {}
+  renderProfile(null); loadRank();
+});
+async function initAuth() {
+  renderProfile(null); loadRank();
+  if (auth && auth.token) {
+    try { const d = await api("/api/profile", { headers: authHeaders() }); applyProfile(d.profile); }
+    catch (e) { auth = null; try { localStorage.removeItem("skypilot-auth"); } catch (err) {} renderProfile(null); }
+  }
+}
+
 /* ---------------- Haupt-Schleife ---------------- */
 buildMenu();
 resetFlight(true);
+initAuth();
 let lastTime = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
-  if (flying && !paused) {
+  const portrait = window.innerHeight > window.innerWidth;
+  if (flying && !paused && !portrait) {
     update(dt);
   } else if (!flying) {
     // Demo-Flug hinter dem Menü
