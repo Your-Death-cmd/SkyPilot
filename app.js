@@ -89,7 +89,7 @@ function resetFlight(demo) {
     engine: !!demo, gear: !demo, pitch:0, roll:0, vy:0,
     distance:0, airborne: !!demo, wasAirborne:false, landed:false, crashed:false,
     flightTime:0, airTime:0, rings:0, starsGot:0, maxAlt: demo?55:0, maxSpeed:0,
-    missionDone:false, camera:0, shake:0, gearCycled:false, tookOff:false,
+    missionDone:false, camera:0, flaps:false, shake:0, gearCycled:false, tookOff:false,
   };
   objects = []; nextSpawnZ = 350;
   spawnAhead();
@@ -147,7 +147,8 @@ window.addEventListener("keydown", (e) => {
   if (k === "e") toggleEngine();
   if (k === "g") toggleGear();
   if (k === "c") cycleCamera();
-  if (k === "escape" && flying) setPaused(!paused);
+  if ((k === "escape" || k === " ") && flying) setPaused(!paused);
+  if (k === "f" && flying && !paused) { S.flaps = !S.flaps; toast(S.flaps ? "🪽 Klappen raus – langsamer fliegen" : "🪽 Klappen rein"); }
   if (k === "enter" && !flying) startFlight();
 });
 window.addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = false; });
@@ -174,13 +175,13 @@ brakeBtn.addEventListener("pointerdown", e => { e.preventDefault(); keys["brake"
   brakeBtn.addEventListener(ev, () => { keys["brake"] = false; brakeBtn.classList.remove("active"); }));
 function input(name) {
   switch (name) {
-    case "up": return keys["arrowup"] || keys["w"] || keys["up"];
-    case "down": return keys["arrowdown"] || keys["s"] || keys["down"];
+    case "up": return keys["arrowdown"] || keys["w"] || keys["up"]; // Google Earth Pro: Pfeil runter = Nase hoch
+    case "down": return keys["arrowup"] || keys["s"] || keys["down"]; // Google Earth Pro: Pfeil hoch = Nase runter
     case "left": return keys["arrowleft"] || keys["a"] || keys["left"];
     case "right": return keys["arrowright"] || keys["d"] || keys["right"];
-    case "throttleUp": return keys["shift"] || keys["+"] || keys["pageup"] || keys["throttleup"];
-    case "throttleDown": return keys["control"] || keys["-"] || keys["pagedown"] || keys["throttledown"];
-    case "brake": return keys[" "] || keys["brake"];
+    case "throttleUp": return keys["pageup"] || keys["+"] || keys["throttleup"]; // Fn+Pfeil hoch = Page Up
+    case "throttleDown": return keys["pagedown"] || keys["-"] || keys["throttledown"]; // Fn+Pfeil runter = Page Down
+    case "brake": return keys[","] || keys["."] || keys["brake"];
   }
   return false;
 }
