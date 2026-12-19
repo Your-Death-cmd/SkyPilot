@@ -451,10 +451,16 @@ function drawConfetti(dt) {
 }
 
 /* ---------------- Zeichnen (Pseudo-3D) ---------------- */
-function viewCX() {
+function cockpitW() {
   const cp = $("cockpit");
-  const cw = flying && cp && !cp.classList.contains("hidden") ? cp.offsetWidth : 0;
-  return cw + (W - cw) / 2;
+  return flying && cp && !cp.classList.contains("hidden") ? cp.offsetWidth : 0;
+}
+function sceneW() { return Math.max(120, W - cockpitW()); }
+function viewCX() { return cockpitW() + sceneW() / 2; }
+function planeSize() {
+  // Flügelspannweite = 2,36 * size -> nie breiter als 92% der sichtbaren Szene
+  const maxByScene = sceneW() * 0.92 / 2.36;
+  return S.camera === 1 ? Math.min(maxByScene * 0.68, H * 0.30) : Math.min(maxByScene, H * 0.44);
 }
 function project(worldX, worldY, dz, horizon) {
   const focal = H * 1.05;
@@ -657,12 +663,148 @@ function drawPlane(cx, cy, size, t) {
   }
   ctx.restore();
 }
+
+function drawCockpitNose(t) {
+  const p = plane(), cx = viewCX();
+  const nw = Math.min(sceneW() * 0.30, 300), ny = H * 0.985;
+  ctx.save(); ctx.translate(cx + S.roll * 10, ny); ctx.rotate(S.roll * 0.16);
+  // Flügelkanten links/rechts
+  ctx.fillStyle = shade(p.color, -18); ctx.strokeStyle = "rgba(15,23,42,.4)"; ctx.lineWidth = 2;
+  for (const dir of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(dir * nw * 0.32, -H * 0.045);
+    ctx.lineTo(dir * sceneW() * 0.52, -H * 0.005);
+    ctx.lineTo(dir * sceneW() * 0.52, H * 0.03);
+    ctx.lineTo(dir * nw * 0.30, H * 0.02);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = p.accent;
+    ctx.fillRect(dir > 0 ? sceneW() * 0.44 : -sceneW() * 0.52, -H * 0.012, sceneW() * 0.08, H * 0.03);
+    ctx.fillStyle = shade(p.color, -18);
+  }
+  // Nase / Motorhaube
+  const grad = ctx.createLinearGradient(-nw/2, 0, nw/2, 0);
+  grad.addColorStop(0, shade(p.color, -45)); grad.addColorStop(0.5, p.color); grad.addColorStop(1, shade(p.color, -45));
+  ctx.fillStyle = grad;
+  ctx.beginPath(); ctx.ellipse(0, H * 0.02, nw / 2, H * 0.115, 0, Math.PI, 2 * Math.PI); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = p.accent; ctx.lineWidth = Math.max(3, nw * 0.02);
+  ctx.beginPath(); ctx.ellipse(0, H * 0.02, nw * 0.36, H * 0.082, 0, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+  // Propeller / Triebwerk
+  if (p.prop) {
+    const py = -H * 0.085;
+    if (S.engine) {
+      ctx.fillStyle = "rgba(226,232,240,.20)";
+      ctx.beginPath(); ctx.ellipse(0, py, nw * 0.62, H * 0.035, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = "rgba(30,41,59,.8)"; ctx.lineWidth = Math.max(4, nw * 0.025); ctx.lineCap = "round";
+      const a = t * 55;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * nw * 0.6, py + Math.sin(a) * H * 0.03);
+      ctx.lineTo(-Math.cos(a) * nw * 0.6, py - Math.sin(a) * H * 0.03); ctx.stroke();
+    } else {
+      ctx.strokeStyle = "#1e293b"; ctx.lineWidth = Math.max(5, nw * 0.03); ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(-nw * 0.55, py + H * 0.02); ctx.lineTo(nw * 0.55, py - H * 0.02); ctx.stroke();
+    }
+    ctx.fillStyle = p.accent; ctx.beginPath(); ctx.arc(0, py, Math.max(7, nw * 0.055), 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+function hash01(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
 function shade(hex, amt) {
   const n = parseInt(hex.slice(1), 16);
   const r = Math.max(0, Math.min(255, (n >> 16) + amt));
   const g = Math.max(0, Math.min(255, ((n >> 8) & 255) + amt));
   const b = Math.max(0, Math.min(255, (n & 255) + amt));
   return `rgb(${r},${g},${b})`;
+}
+
+const FIELD_COLORS = {
+  insel:  ["#4da653","#5cb85c","#3d9248","#79c25f","#c9b458","#2e7d46","#8fbf4d"],
+  berge:  ["#4c9a52","#3e8448","#5da85e","#2f6b3c","#7fae56","#a8b45e","#356b45"],
+  stadt:  ["#6b7280","#5b6472","#757d8a","#4e5866","#7a7268","#626b5e"],
+  wueste: ["#e7c46a","#dcb657","#efd084","#d9a94e","#e2b96b","#cfa14f"],
+};
+function drawGround(m, horizon) {
+  const palette = FIELD_COLORS[m.id] || FIELD_COLORS.insel;
+  // Basis: Wasser (Insel) oder Grundfarbe
+  ctx.fillStyle = m.id === "insel" ? m.water : palette[1];
+  ctx.fillRect(-20, horizon, W + 40, H - horizon + 20);
+  if (m.id === "insel") { // Wellen-Glitzern auf dem Wasser
+    ctx.fillStyle = "rgba(255,255,255,.35)";
+    for (let i = 0; i < 70; i++) {
+      const dz = ((i * 211) % 2600) + 30 - (S.distance % 211);
+      const wx = (hash01(i * 3.7) * 2 - 1) * 420;
+      if (Math.abs(wx) < 175) continue;
+      const pt = project(wx, 0, dz, horizon);
+      if (pt.y > H || pt.x < 0 || pt.x > W) continue;
+      ctx.fillRect(pt.x, pt.y, Math.max(2, pt.scale * 5), Math.max(1, pt.scale * 0.5));
+    }
+  }
+  const segLen = 110, segOff = S.distance % segLen;
+  const baseSeg = Math.floor(S.distance / segLen);
+  const lanes = [-330,-240,-165,-105,-58,-24,24,58,105,165,240,330];
+  for (let i = 26; i >= 0; i--) {
+    const dz1 = i * segLen - segOff, dz2 = dz1 + segLen;
+    const seg = baseSeg + i;
+    for (let l = 0; l < lanes.length - 1; l++) {
+      const x1 = lanes[l], x2 = lanes[l + 1];
+      if (m.id === "insel" && (x2 < -168 || x1 > 168)) continue; // Insel hat Ufer
+      const a = project(x1, 0, Math.max(dz1, 0), horizon), b = project(x2, 0, Math.max(dz1, 0), horizon);
+      const c = project(x2, 0, dz2, horizon), d = project(x1, 0, dz2, horizon);
+      if (Math.max(a.y, b.y) < horizon - 2 || Math.min(c.y, d.y) > H + 60) continue;
+      const hsh = hash01(seg * 17.3 + l * 7.9 + (m.id.length * 3));
+      let col = palette[Math.floor(hsh * palette.length) % palette.length];
+      if (m.id === "insel" && (Math.abs(x1) > 140 || Math.abs(x2) > 140)) col = "#e8d28a"; // Strand
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.fill();
+      // Ackerfurchen / Stadtblock-Linien
+      if (dz1 < 900 && hsh > 0.45) {
+        ctx.strokeStyle = "rgba(0,0,0,.13)"; ctx.lineWidth = 1;
+        for (let f = 1; f < 4; f++) {
+          const fx = x1 + (x2 - x1) * f / 4;
+          const p1 = project(fx, 0, Math.max(dz1, 0), horizon), p2 = project(fx, 0, dz2, horizon);
+          ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+        }
+      }
+      // Wald-Flecken (dunkle Punkte-Cluster)
+      if (m.id !== "stadt" && m.id !== "wueste" && hsh < 0.30 && dz1 < 1400) {
+        ctx.fillStyle = "rgba(24,77,38,.75)";
+        for (let k = 0; k < 7; k++) {
+          const fx = x1 + hash01(seg * 3 + l * 11 + k) * (x2 - x1);
+          const fz = dz1 + hash01(seg * 5 + k * 7) * segLen;
+          const pt = project(fx, 0, Math.max(fz, 1), horizon);
+          const r = Math.max(1, pt.scale * (2.2 + hash01(k + seg) * 2));
+          ctx.beginPath(); ctx.ellipse(pt.x, pt.y, r, r * 0.55, 0, 0, 7); ctx.fill();
+        }
+      }
+    }
+    // Querstraße alle paar Segmente
+    if (seg % 6 === 0) {
+      const a = project(-340, 0, Math.max(dz1, 0), horizon), b = project(340, 0, Math.max(dz1, 0), horizon);
+      const c = project(340, 0, dz1 + 9, horizon), d = project(-340, 0, dz1 + 9, horizon);
+      ctx.fillStyle = m.id === "wueste" ? "#b98d4f" : "#454d5c";
+      ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.lineTo(c.x,c.y); ctx.lineTo(d.x,d.y); ctx.closePath(); ctx.fill();
+    }
+  }
+  // Längsstraßen links/rechts + Fluss (Berge/Insel)
+  for (const rx of [-88, 88]) {
+    const a = project(rx - 3.4, 0, 0, horizon), b = project(rx + 3.4, 0, 0, horizon);
+    const c = project(rx + 3.4, 0, 2800, horizon), d = project(rx - 3.4, 0, 2800, horizon);
+    ctx.fillStyle = m.id === "wueste" ? "#b98d4f" : "#454d5c";
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.lineTo(c.x,c.y); ctx.lineTo(d.x,d.y); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.65)"; ctx.lineWidth = 1.4; ctx.setLineDash([14, 18]);
+    const m1 = project(rx, 0, 0, horizon), m2 = project(rx, 0, 2800, horizon);
+    ctx.beginPath(); ctx.moveTo(m1.x, m1.y); ctx.lineTo(m2.x, m2.y); ctx.stroke(); ctx.setLineDash([]);
+  }
+  if (m.id === "berge" || m.id === "insel") {
+    ctx.strokeStyle = "rgba(56,160,220,.85)"; ctx.lineCap = "round";
+    ctx.beginPath();
+    for (let i = 0; i <= 24; i++) {
+      const dz = i * 115, wx = 128 + Math.sin((dz + S.distance) * 0.004) * 34;
+      const pt = project(wx, 0, dz, horizon);
+      ctx.lineWidth = Math.max(1.5, pt.scale * 4.5);
+      if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+    }
+    ctx.stroke();
+  }
 }
 function render(t, dt) {
   const m = map();
@@ -705,37 +847,14 @@ function render(t, dt) {
     ctx.lineTo(x - off + 90, horizon + 2);
   }
   ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
-  // Boden / Wasser
-  ctx.fillStyle = m.id === "insel" ? m.water : m.ground;
-  ctx.fillRect(-20, horizon, W + 40, H - horizon + 20);
-  // Bodenstreifen (Bewegungsgefühl)
-  const segLen = 90, segOff = S.distance % (segLen * 2);
-  for (let i = 0; i < 34; i++) {
-    const dz1 = i * segLen - segOff, dz2 = dz1 + segLen;
-    if (dz2 < 0) continue;
-    const y1 = project(0, 0, Math.max(dz1, 0), horizon).y;
-    const y2 = project(0, 0, dz2, horizon).y;
-    if (y2 > H + 80) continue;
-    ctx.fillStyle = i % 2 ? m.ground : m.groundAlt;
-    if (m.id === "insel") {
-      // Landstreifen in der Mitte, Wasser an den Seiten
-      const l1 = project(-150, 0, Math.max(dz1,0), horizon), r1 = project(150, 0, Math.max(dz1,0), horizon);
-      const l2 = project(-150, 0, dz2, horizon), r2 = project(150, 0, dz2, horizon);
-      ctx.beginPath(); ctx.moveTo(l1.x, y1); ctx.lineTo(r1.x, y1); ctx.lineTo(r2.x, y2); ctx.lineTo(l2.x, y2); ctx.closePath(); ctx.fill();
-    } else {
-      ctx.fillRect(-20, Math.min(y1, y2), W + 40, Math.abs(y1 - y2) + 1);
-    }
-  }
-  // Boden-Textur: kleine Punkte/Steine/Grasbüschel
-  for (let i = 0; i < 90; i++) {
-    const dz = ((i * 173) % 2400) + 20 - (S.distance % 173);
-    const wx = ((i * 37) % 280) - 140;
-    if (Math.abs(wx) < 20) continue;
-    const pt = project(wx, 0, dz, horizon);
-    if (pt.y > H || pt.x < 0 || pt.x > W) continue;
-    ctx.fillStyle = i % 3 ? "rgba(0,0,0,.16)" : "rgba(255,255,255,.20)";
-    ctx.beginPath(); ctx.ellipse(pt.x, pt.y, Math.max(1, pt.scale * 1.5), Math.max(0.6, pt.scale * 0.45), 0, 0, 7); ctx.fill();
-  }
+  // Boden: Satelliten-Look (prozedural wie Google Earth, keine fremden Bilder)
+  drawGround(m, horizon);
+  // Dunst am Horizont
+  const haze = ctx.createLinearGradient(0, horizon - H * 0.06, 0, horizon + H * 0.16);
+  haze.addColorStop(0, "rgba(255,255,255,0)");
+  haze.addColorStop(0.45, "rgba(235,245,255,.38)");
+  haze.addColorStop(1, "rgba(235,245,255,0)");
+  ctx.fillStyle = haze; ctx.fillRect(-20, horizon - H * 0.06, W + 40, H * 0.22);
   // Startbahn
   const nearL = project(-17, 0, -6, horizon), nearR = project(17, 0, -6, horizon);
   const farL = project(-17, 0, 2800, horizon), farR = project(17, 0, 2800, horizon);
@@ -789,10 +908,12 @@ function render(t, dt) {
   }
   // Flugzeug
   if (S.camera !== 2) {
-    const size = S.camera === 1 ? Math.min(W, H) * 0.30 : Math.min(W, H) * 0.46;
+    const size = planeSize();
     const bob = S.airborne ? Math.sin(t * 2.2) * 4 : (S.speed > 5 ? Math.sin(t * 26) * Math.min(3, S.speed/60) : 0);
-    drawPlane(viewCX() + S.roll * 14, H * 0.74 - S.pitch * 20 + bob, size, t);
+    const cy = Math.max(size * 0.62, Math.min(H - size * 0.62, H * 0.70 - S.pitch * 18 + bob));
+    drawPlane(viewCX() + S.roll * 12, cy, size, t);
   } else {
+    drawCockpitNose(t);
     // Cockpit-Rahmen
     ctx.strokeStyle = "rgba(15,23,42,.9)"; ctx.lineWidth = Math.max(14, W * 0.035);
     ctx.beginPath(); ctx.ellipse(viewCX(), H * 1.08, W * 0.62, H * 0.62, 0, Math.PI, 2 * Math.PI); ctx.stroke();

@@ -130,19 +130,15 @@
 
   <!-- Touch-Steuerung rechts (Querformat, verdeckt Cockpit nicht) -->
   <div id="touch-controls" class="hidden">
-    <div class="touch-cluster">
-      <button class="touch-btn" data-key="left">◀</button>
-      <button class="touch-btn" data-key="right">▶</button>
+    <div class="touch-cluster" aria-label="Lenkung">
+      <button class="touch-btn steer" data-key="left" title="Links rollen">◀<small>Links</small></button>
+      <button class="touch-btn steer" data-key="right" title="Rechts rollen">▶<small>Rechts</small></button>
+      <button class="touch-btn steer" data-key="up" title="Nase hoch">▲<small>Hoch</small></button>
+      <button class="touch-btn steer" data-key="down" title="Nase runter">▼<small>Runter</small></button>
     </div>
-    <div class="touch-cluster">
-      <div class="touch-col">
-        <button class="touch-btn" data-key="up" title="Nase hoch">▲</button>
-        <button class="touch-btn" data-key="down" title="Nase runter">▼</button>
-      </div>
-      <div class="touch-col">
-        <button class="touch-btn gas" data-key="throttleUp">Throttle +</button>
-        <button class="touch-btn gas" data-key="throttleDown">Throttle −</button>
-      </div>
+    <div class="touch-col">
+      <button class="touch-btn gas" data-key="throttleUp">Throttle +</button>
+      <button class="touch-btn gas" data-key="throttleDown">Throttle −</button>
     </div>
   </div>
 

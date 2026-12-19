@@ -213,3 +213,56 @@ h1 span { color:#38bdf8; }
 .rank-points { font-weight:900; color:#ffd23f; white-space:nowrap; }
 .rank-empty { color:#bcd9ff; font-size:14px; padding:6px 2px; }
 @media (max-width:640px) { .rank-vals { display:none; } }
+
+/* ===== Sichtbarkeit: Cockpit max. 34% Breite, Szene + Flugzeug immer sichtbar ===== */
+:root { --cockpit-w: min(302px, 34vw); }
+#cockpit { width:var(--cockpit-w); }
+#horizon, .dial { width:min(104px, 100%); height:auto; aspect-ratio:1; }
+.needle { height:38%; }
+#yoke { width:min(190px, 92%); }
+.digital-value { font-size:clamp(15px, 2.6vw, 24px); }
+#mission-box { width:min(216px, 40vw); }
+#checklist { bottom:158px; }
+@media (max-width:760px) {
+  #cockpit { padding:6px; gap:6px; }
+  .cockpit-title { font-size:11px; letter-spacing:1px; padding:3px; }
+  .panel-box { padding:6px; border-radius:9px; }
+  .panel-label { font-size:9px; margin-bottom:4px; }
+  #throttle-track { height:38px; }
+  #throttle-lever { width:24px; height:32px; }
+  .engine-btn { min-height:74px; border-width:2px; }
+  .engine-btn-text { font-size:11px; }
+  .instrument { padding:4px 3px 3px; border-radius:9px; }
+  .inst-label { font-size:8px; }
+  .dial-unit { font-size:8px; bottom:9px; }
+  .digital { padding:4px 6px; }
+  .digital-label { font-size:8px; }
+  .switches { gap:5px; }
+  .switch-row { font-size:11px; gap:5px; }
+  .toggle { width:40px; height:23px; }
+  .toggle i { width:16px; height:16px; }
+  .toggle.on i { left:19px; }
+  .lamp { width:10px; height:10px; }
+  .cockpit-btn { font-size:8.5px; padding:6px 1px; }
+  #yoke-wrap { height:64px; }
+  .check { font-size:11px; }
+  .check-title { font-size:11px; }
+}
+/* Große, gut sichtbare Lenk-Knöpfe rechts unten */
+#touch-controls { gap:10px; }
+.touch-btn.steer { width:clamp(56px, 10vw, 80px); height:clamp(56px, 10vw, 80px); font-size:clamp(26px, 4vw, 36px);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; line-height:1;
+  background:rgba(8,20,40,.78); border:2.5px solid rgba(255,255,255,.75);
+  box-shadow:0 6px 18px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.35); }
+.touch-btn.steer small { font-size:10px; font-weight:800; letter-spacing:.4px; margin-top:2px; }
+.touch-btn.steer.active { background:rgba(55,214,122,.85); color:#062b16; }
+.touch-btn.gas { width:clamp(62px, 10vw, 82px); height:clamp(40px, 7vw, 54px); }
+@media (max-height:560px) {
+  .touch-btn.steer { width:clamp(52px, 13vh, 68px); height:clamp(52px, 13vh, 68px); }
+  #checklist { bottom:132px; }
+}
+@media (max-width:520px) {
+  #mission-box { display:none; }
+  #checklist { bottom:126px; padding:6px 8px; }
+  .check { font-size:10px; }
+}
