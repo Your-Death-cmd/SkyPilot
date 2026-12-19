@@ -968,7 +968,7 @@ let lastTime = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
-  const portrait = window.innerHeight > window.innerWidth;
+  const portrait = isPortrait();
   if (flying && !paused && !portrait) {
     update(dt);
   } else if (!flying) {
@@ -982,3 +982,27 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
+
+/* Querformat-Erkennung: mehrere Signale, weil manche Handy-Browser falsch melden */
+let rotateDismissed = false;
+function isPortrait() {
+  if (rotateDismissed) return false;
+  const vv = window.visualViewport;
+  const w = Math.max(window.innerWidth, vv ? vv.width : 0);
+  const h = Math.min(window.innerHeight, vv ? vv.height : 1e9);
+  if (w >= h) return false;
+  const type = screen.orientation && screen.orientation.type;
+  if (type && type.startsWith("landscape")) return false;
+  return true;
+}
+function updateRotate() {
+  document.getElementById("rotate-overlay").classList.toggle("show", isPortrait());
+}
+document.getElementById("rotate-continue").addEventListener("click", () => {
+  rotateDismissed = true; updateRotate(); resize();
+});
+window.addEventListener("resize", updateRotate);
+window.addEventListener("orientationchange", () => setTimeout(updateRotate, 150));
+if (screen.orientation) screen.orientation.addEventListener("change", () => setTimeout(updateRotate, 150));
+setInterval(updateRotate, 800);
+updateRotate();
