@@ -22,6 +22,11 @@
       <div id="hud-stars">⭐ 0 &nbsp; 🪙 0</div>
       <button id="btn-camera" class="icon-btn" title="Kamera wechseln (C)">📷</button>
     </div>
+    
+    <div id="compass"><div id="compass-strip"></div><div id="compass-marker">▼</div></div>
+    <div id="tape-speed" class="tape"><div class="tape-label">km/h</div><div class="tape-val" id="tape-speed-val">0</div><div class="tape-scale" id="tape-speed-scale"></div></div>
+    <div id="tape-alt" class="tape"><div class="tape-label">Meter</div><div class="tape-val" id="tape-alt-val">0</div><div class="tape-scale" id="tape-alt-scale"></div></div>
+    <canvas id="minimap" width="132" height="96"></canvas>
     <div id="mission-box">
       <div id="mission-title">🎯 Freier Flug</div>
       <div id="mission-progress">Viel Spaß beim Fliegen!</div>
@@ -128,30 +133,44 @@
     </div>
   </div>
 
-  <!-- Touch-Steuerung rechts (Querformat, verdeckt Cockpit nicht) -->
+  <!-- Flugsim-HUD: Joystick links, Throttle rechts, Knöpfe rechts -->
   <div id="touch-controls" class="hidden">
-    <div class="touch-cluster" aria-label="Lenkung">
-      <button class="touch-btn steer" data-key="left" title="Links rollen">◀<small>Links</small></button>
-      <button class="touch-btn steer" data-key="right" title="Rechts rollen">▶<small>Rechts</small></button>
-      <button class="touch-btn steer" data-key="up" title="Nase hoch">▲<small>Hoch</small></button>
-      <button class="touch-btn steer" data-key="down" title="Nase runter">▼<small>Runter</small></button>
+    <div id="joystick" aria-label="Joystick: ziehen zum Lenken"><div id="joystick-knob">✈️</div></div>
+    <div id="hud-buttons">
+      <button class="hud-btn" id="btn-gear2" title="Fahrwerk (G)">🛬<small>Fahrwerk</small></button>
+      <button class="hud-btn" id="btn-flaps2" title="Klappen (F)">🪽<small>Klappen</small></button>
+      <button class="hud-btn" id="btn-brake2" title="Bremse (, .)">🛑<small>Bremse</small></button>
+      <button class="hud-btn" id="btn-camera2" title="Kamera (C)">📷<small>Kamera</small></button>
     </div>
-    <div class="touch-col">
-      <button class="touch-btn gas" data-key="throttleUp">Throttle +</button>
-      <button class="touch-btn gas" data-key="throttleDown">Throttle −</button>
+    <div id="vthrottle" aria-label="Throttle-Schieber">
+      <div class="vthrottle-label">THROTTLE</div>
+      <div id="vthrottle-track"><div id="vthrottle-fill"></div><div id="vthrottle-lever"></div></div>
+      <div id="vthrottle-pct">0%</div>
     </div>
   </div>
 
   <!-- Hauptmenü -->
   <div id="menu">
+    <div id="menu-topbar">
+      <div class="menu-logo">✈️ Sky<span>Pilot</span></div>
+      <div id="menu-stats">⭐ 0 &nbsp;·&nbsp; 🪙 0</div>
+    </div>
+    <nav id="menu-nav">
+      <button class="nav-btn active" data-panel="hangar">🛩️<small>Hangar</small></button>
+      <button class="nav-btn" data-panel="maps">🗺️<small>Maps</small></button>
+      <button class="nav-btn" data-panel="missionen">🎯<small>Missionen</small></button>
+      <button class="nav-btn" data-panel="profil">👤<small>Profil</small></button>
+      <button class="nav-btn" data-panel="rangliste">🏆<small>Rangliste</small></button>
+    </nav>
+    <div id="plane-showcase">
+      <button id="plane-prev" class="showcase-arrow" aria-label="Vorheriges Flugzeug">◀</button>
+      <div id="showcase-info"></div>
+      <button id="plane-next" class="showcase-arrow" aria-label="Nächstes Flugzeug">▶</button>
+    </div>
     <div class="menu-card">
-      <div class="logo">✈️</div>
-      <h1>Sky<span>Pilot</span></h1>
-      <p class="subtitle">Dein Flugspiel mit Cockpit, Flugzeugen, Maps &amp; Missionen</p>
-      <div id="menu-stats">⭐ 0 Sterne &nbsp;·&nbsp; 🪙 0 Münzen &nbsp;·&nbsp; 🎯 0/8 Missionen</div>
 
       <!-- Konto / Profil / Rangliste -->
-      <div class="menu-section" id="account-section">
+      <div class="menu-section panel hidden" data-panel="profil" id="account-section">
         <h2>👤 Profil</h2>
         <div id="auth-logged-out">
           <div class="auth-row">
@@ -171,27 +190,27 @@
         </div>
       </div>
 
-      <div class="menu-section">
+      <div class="menu-section panel hidden" data-panel="rangliste">
         <h2>🏆 Rangliste</h2>
         <div id="rank-list"><div class="rank-empty">Lädt …</div></div>
       </div>
 
-      <div class="menu-section">
+      <div class="menu-section panel" data-panel="hangar">
         <h2>🛩️ Flugzeug (Hangar)</h2>
         <div id="plane-list" class="card-row"></div>
       </div>
 
-      <div class="menu-section">
+      <div class="menu-section panel hidden" data-panel="maps">
         <h2>🗺️ Map</h2>
         <div id="map-list" class="card-row"></div>
       </div>
 
-      <div class="menu-section">
+      <div class="menu-section panel hidden" data-panel="missionen">
         <h2>🎯 Mission</h2>
         <div id="mission-list"></div>
       </div>
 
-      <button id="btn-start" class="big-btn">▶ &nbsp;Flug starten</button>
+      <button id="btn-start" class="big-btn">🛫 &nbsp;FLIEGEN</button>
       <button id="btn-install" class="ghost-btn hidden">📱 Als App installieren</button>
 
       <div class="controls-help">

@@ -74,9 +74,26 @@ function buildMenu() {
   document.querySelectorAll("[data-mission]").forEach(b => b.onclick = () => { save.mission = b.dataset.mission; persist(); buildMenu(); });
   const done = MISSIONS.filter(m => m.reward && save.completed.includes(m.id)).length;
   const total = MISSIONS.filter(m => m.reward).length;
-  $("menu-stats").textContent = `⭐ ${save.stars} Sterne  ·  🪙 ${save.coins} Münzen  ·  🎯 ${done}/${total} Missionen`;
+  $("menu-stats").textContent = `⭐ ${save.stars}  ·  🪙 ${save.coins}  ·  🎯 ${done}/${total}`;
+  const cp = plane();
+  $("showcase-info").innerHTML = `<div class="sc-name">${cp.emoji} ${cp.name}</div><div class="sc-desc">${cp.desc}</div>` +
+    statBar("Tempo", cp.maxSpeed/760) + statBar("Wendigkeit", cp.handling/1.6);
   $("hud-stars").textContent = `⭐ ${save.stars}   🪙 ${save.coins}`;
 }
+
+/* Menü-Navigation wie Flugsim-App */
+document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".nav-btn").forEach(x => x.classList.toggle("active", x === b));
+  document.querySelectorAll(".menu-card .panel").forEach(pn =>
+    pn.classList.toggle("hidden", pn.dataset.panel !== b.dataset.panel));
+}));
+function stepPlane(dir) {
+  const i = PLANES.findIndex(p => p.id === save.plane);
+  save.plane = PLANES[(i + dir + PLANES.length) % PLANES.length].id;
+  persist(); buildMenu();
+}
+$("plane-prev").addEventListener("click", () => stepPlane(-1));
+$("plane-next").addEventListener("click", () => stepPlane(1));
 
 /* ---------------- Spielzustand ---------------- */
 let flying = false, paused = false;
@@ -91,7 +108,7 @@ function resetFlight(demo) {
     distance:0, airborne: !!demo, wasAirborne:false, landed:false, crashed:false,
     flightTime:0, airTime:0, rings:0, starsGot:0, maxAlt: demo?55:0, maxSpeed:0,
     missionDone:false, camera: demo ? 0 : 2, flaps:false, shake:0, gearCycled:false, tookOff:false,
-    lights:true, doors:false, belts:false, yokePitch:0, yokeRoll:0,
+    lights:true, doors:false, belts:false, yokePitch:0, yokeRoll:0, heading:0,
   };
   objects = []; nextSpawnZ = 350;
   spawnAhead();
@@ -107,6 +124,7 @@ function spawnAhead() {
     if (z > 300 && z % 4500 < 130) {
       objects.push({ type:"tower", z: z + 60, x: 58, seed: Math.random(), taken:false });
       objects.push({ type:"hangar", z: z + 320, x: -62, seed: Math.random(), taken:false });
+      objects.push({ type:"terminal", z: z + 700, x: 74, seed: Math.random(), taken:false });
     }
     // Ringe und Sterne abwechselnd in der Luft
     const n = Math.round(z / 260);
@@ -216,6 +234,41 @@ brakeBtn.addEventListener("pointerdown", e => { e.preventDefault(); keys["brake"
   wrap.addEventListener("pointermove", e => { if (dragging) setFromEvent(e); });
   ["pointerup","pointercancel"].forEach(ev => wrap.addEventListener(ev, () => { dragging = false; S.yokePitch = 0; S.yokeRoll = 0; }));
 })();
+/* Joystick unten links: ziehen = rollen + Nase hoch/runter */
+(function () {
+  const joy = $("joystick"), knob = $("joystick-knob"); let dragging = false;
+  const setFromEvent = (e) => {
+    if (!flying || paused) return;
+    const r = joy.getBoundingClientRect();
+    const dx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2.3));
+    const dy = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2.3));
+    S.yokeRoll = dx; S.yokePitch = dy;
+    knob.style.transform = `translate(calc(-50% + ${dx * r.width * 0.27}px), calc(-50% + ${dy * r.height * 0.27}px))`;
+  };
+  const reset = () => { dragging = false; if (S) { S.yokePitch = 0; S.yokeRoll = 0; } knob.style.transform = "translate(-50%,-50%)"; };
+  joy.addEventListener("pointerdown", e => { dragging = true; joy.setPointerCapture(e.pointerId); setFromEvent(e); });
+  joy.addEventListener("pointermove", e => { if (dragging) setFromEvent(e); });
+  ["pointerup","pointercancel"].forEach(ev => joy.addEventListener(ev, reset));
+})();
+/* Vertikaler Throttle-Schieber rechts */
+(function () {
+  const track = $("vthrottle-track"); let dragging = false;
+  const setFromEvent = (e) => {
+    if (!flying || paused) return;
+    const r = track.getBoundingClientRect();
+    S.throttle = Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height));
+  };
+  track.addEventListener("pointerdown", e => { dragging = true; track.setPointerCapture(e.pointerId); setFromEvent(e); });
+  track.addEventListener("pointermove", e => { if (dragging) setFromEvent(e); });
+  ["pointerup","pointercancel"].forEach(ev => track.addEventListener(ev, () => dragging = false));
+})();
+$("btn-gear2").addEventListener("click", toggleGear);
+$("btn-flaps2").addEventListener("click", toggleFlaps);
+$("btn-camera2").addEventListener("click", cycleCamera);
+const brakeBtn2 = $("btn-brake2");
+brakeBtn2.addEventListener("pointerdown", e => { e.preventDefault(); keys["brake"] = true; brakeBtn2.classList.add("held"); });
+["pointerup","pointerleave","pointercancel"].forEach(ev =>
+  brakeBtn2.addEventListener(ev, () => { keys["brake"] = false; brakeBtn2.classList.remove("held"); }));
 function input(name) {
   switch (name) {
     case "up": return keys["arrowdown"] || keys["w"] || keys["up"]; // Google Earth Pro: Pfeil runter = Nase hoch
@@ -312,6 +365,7 @@ function update(dt) {
   S.roll += (rollIn - S.roll) * Math.min(1, dt * 5);
   const steerPower = p.handling * (S.airborne ? 26 + S.speed * 0.10 : Math.min(S.speed * 0.35, 16));
   S.x += S.roll * steerPower * dt;
+  if (S.airborne) S.heading = (S.heading + S.roll * 22 * dt + 360) % 360;
   S.x = Math.max(-95, Math.min(95, S.x));
   // Höhe
   const lift = S.speed - p.takeoff;
@@ -411,6 +465,60 @@ function updateHUD() {
   // Steuerhorn bewegt sich mit
   $("yoke").style.transform = `translate(-50%,-50%) translate(${S.roll * 16}px, ${S.pitch * 13}px) rotate(${S.roll * 26}deg)`;
   drawHorizon();
+  // Vertikaler Throttle
+  $("vthrottle-lever").style.bottom = (S.throttle * 100) + "%";
+  $("vthrottle-fill").style.height = (S.throttle * 92) + "%";
+  $("vthrottle-pct").textContent = Math.round(S.throttle * 100) + "%";
+  $("btn-gear2").classList.toggle("on", S.gear);
+  $("btn-flaps2").classList.toggle("on", S.flaps);
+  drawCompass(); drawTapes(); drawMinimap();
+}
+const COMPASS_PTS = ["N","30","60","O","120","150","S","210","240","W","300","330"];
+function drawCompass() {
+  const strip = $("compass-strip");
+  if (!strip.dataset.built) {
+    let html = "";
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 12; i++)
+      html += `<span style="display:inline-block;width:56px;text-align:center">${"NOSW".includes(COMPASS_PTS[i]) ? "<b>"+COMPASS_PTS[i]+"</b>" : COMPASS_PTS[i]}</span>`;
+    strip.innerHTML = html; strip.dataset.built = "1";
+  }
+  const pxPerDeg = 56 / 30;
+  strip.style.transform = `translateX(${-(S.heading + 360) * pxPerDeg}px)`;
+}
+function tapeScale(el, value, step, count) {
+  const base = Math.round(value / step) * step;
+  let html = "";
+  for (let i = -count; i <= count; i++) {
+    const v = base + i * step;
+    if (v < 0) continue;
+    const y = 50 - (v - value) / step * (100 / (count * 2 + 1)) * 2;
+    if (y < -4 || y > 104) continue;
+    html += `<div style="top:${y}%">${v}</div>`;
+  }
+  el.innerHTML = html;
+}
+function drawTapes() {
+  $("tape-speed-val").textContent = Math.round(S.speed);
+  $("tape-alt-val").textContent = Math.round(S.alt);
+  tapeScale($("tape-speed-scale"), S.speed, 50, 3);
+  tapeScale($("tape-alt-scale"), S.alt, 100, 3);
+}
+function drawMinimap() {
+  const c = $("minimap"); if (!c || c.offsetParent === null && W > 900) {}
+  const g = c.getContext("2d"), w = c.width, h = c.height;
+  g.fillStyle = "#14532d"; g.fillRect(0, 0, w, h);
+  g.fillStyle = "rgba(255,255,255,.14)";
+  for (let i = 0; i < 8; i++) g.fillRect((i * 37) % w, (i * 53) % h, 22, 14);
+  // Startbahn
+  g.fillStyle = "#3f4756"; g.fillRect(w/2 - 7, 4, 14, h - 8);
+  g.strokeStyle = "#fff"; g.setLineDash([5, 5]); g.lineWidth = 2;
+  g.beginPath(); g.moveTo(w/2, 4); g.lineTo(w/2, h - 4); g.stroke(); g.setLineDash([]);
+  g.fillStyle = "#ffd23f"; g.font = "bold 10px sans-serif"; g.fillText("N↑", 5, 13);
+  // Flugzeug
+  const px = w/2 + Math.max(-1, Math.min(1, S.x / 95)) * (w/2 - 12);
+  const py = h - 14 - Math.min(1, S.alt / 700) * (h - 34);
+  g.save(); g.translate(px, py); g.rotate(S.roll * 0.5);
+  g.font = "15px sans-serif"; g.textAlign = "center"; g.fillText("✈️", 0, 5); g.restore();
 }
 function drawHorizon() {
   const c = $("horizon"); if (!c) return;
@@ -459,8 +567,8 @@ function sceneW() { return Math.max(120, W - cockpitW()); }
 function viewCX() { return cockpitW() + sceneW() / 2; }
 function planeSize() {
   // Flügelspannweite = 2,36 * size -> nie breiter als 92% der sichtbaren Szene
-  const maxByScene = sceneW() * 0.92 / 2.36;
-  return S.camera === 1 ? Math.min(maxByScene * 0.68, H * 0.30) : Math.min(maxByScene, H * 0.44);
+  const maxByScene = sceneW() * 0.96 / 2.36;
+  return S.camera === 1 ? Math.min(maxByScene * 0.72, H * 0.34) : Math.min(maxByScene, H * 0.54);
 }
 function project(worldX, worldY, dz, horizon) {
   const focal = H * 1.05;
@@ -487,7 +595,7 @@ function drawScenery(o, horizon, m) {
   const base = project(o.x, 0, dz, horizon);
   const s = base.scale;
   if (base.x < -220 || base.x > W + 220) return;
-  const hgt = (o.type === "tower" ? 46 : o.type === "hangar" ? 20 : m.object === "building" ? 34 + o.seed * 55 : 13 + o.seed * 10) * s;
+  const hgt = (o.type === "tower" ? 46 : o.type === "hangar" ? 20 : o.type === "terminal" ? 20 : m.object === "building" ? 34 + o.seed * 55 : 13 + o.seed * 10) * s;
   if (hgt < 2) return;
   ctx.save(); ctx.translate(base.x, base.y);
   // Schatten
@@ -521,6 +629,16 @@ function drawScenery(o, horizon, m) {
     ctx.fillStyle = "#2b2118"; ctx.fillRect(-hw*0.3, -hh*0.62, hw*0.6, hh*0.62);
     ctx.fillStyle = S.lights ? "rgba(255,220,120,.9)" : "rgba(120,90,60,.8)";
     ctx.fillRect(-hw*0.3, -hh*0.62, hw*0.6, 2.2*s);
+  } else if (o.type === "terminal") {
+    const tw2 = 62 * s, th2 = 17 * s;
+    const tg = ctx.createLinearGradient(0, -th2, 0, 0);
+    tg.addColorStop(0, "#c7d2e0"); tg.addColorStop(1, "#7d8aa0");
+    ctx.fillStyle = tg; ctx.fillRect(-tw2/2, -th2, tw2, th2);
+    ctx.fillStyle = "#1e3a5f"; ctx.fillRect(-tw2/2, -th2 - 3.4*s, tw2, 3.4*s);
+    ctx.fillStyle = S.lights ? "#a5f3fc" : "#5b7a99";
+    for (let i = 0; i < 9; i++) ctx.fillRect(-tw2/2 + (i + 0.35) * tw2 / 9, -th2 * 0.78, tw2 / 9 * 0.62, th2 * 0.52);
+    ctx.fillStyle = "#fff"; ctx.font = `900 ${Math.max(5, 6.5*s)}px sans-serif`; ctx.textAlign = "center";
+    if (s > 0.55) ctx.fillText("✈ SKYPILOT AIRPORT", 0, -th2 - 4.6*s);
   } else if (m.object === "building") {
     const wdt = 17 * s;
     const bc = ["#475569","#64748b","#7c5c4c","#546e7a"][Math.floor(o.seed*4)%4];
@@ -817,7 +935,7 @@ function render(t, dt) {
   sky.addColorStop(0, m.skyTop); sky.addColorStop(1, m.skyBot);
   ctx.fillStyle = sky; ctx.fillRect(-20, -20, W + 40, horizon + 22);
   // Sonne
-  const sunX = W * 0.8 - S.x * 1.2, sunY = H * 0.15;
+  const sunX = W * 0.8 - S.x * 1.2, sunY = m.id === "stadt" ? horizon - H * 0.07 : H * 0.15;
   const sunGlow = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, 110);
   sunGlow.addColorStop(0, m.sun); sunGlow.addColorStop(0.35, "rgba(255,240,180,.55)"); sunGlow.addColorStop(1, "rgba(255,240,180,0)");
   ctx.fillStyle = sunGlow; ctx.beginPath(); ctx.arc(sunX, sunY, 110, 0, 7); ctx.fill();
@@ -861,6 +979,31 @@ function render(t, dt) {
   ctx.fillStyle = "#3f4756";
   ctx.beginPath(); ctx.moveTo(nearL.x, nearL.y); ctx.lineTo(nearR.x, nearR.y);
   ctx.lineTo(farR.x, farR.y); ctx.lineTo(farL.x, farL.y); ctx.closePath(); ctx.fill();
+  // Bahn-Randlinien
+  ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 2.5;
+  for (const side of [-16.2, 16.2]) {
+    const e1 = project(side, 0, -4, horizon), e2 = project(side, 0, 2800, horizon);
+    ctx.beginPath(); ctx.moveTo(e1.x, e1.y); ctx.lineTo(e2.x, e2.y); ctx.stroke();
+  }
+  // Schwelle + Bahnnummmer alle 1800 m
+  for (let k = 0; k < 3; k++) {
+    const dz = k * 1800 - (S.distance % 1800);
+    if (dz < 6 || dz > 2600) continue;
+    for (let i = 0; i < 6; i++) {
+      const sx = -13.5 + i * 5.4;
+      const a = project(sx, 0, dz, horizon), b = project(sx + 2.6, 0, dz, horizon);
+      const c = project(sx + 2.6, 0, dz + 26, horizon), d = project(sx, 0, dz + 26, horizon);
+      ctx.fillStyle = "rgba(255,255,255,.95)";
+      ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.lineTo(c.x,c.y); ctx.lineTo(d.x,d.y); ctx.closePath(); ctx.fill();
+    }
+    const np = project(0, 0, dz + 62, horizon);
+    if (np.scale > 0.35) {
+      ctx.save(); ctx.translate(np.x, np.y); ctx.scale(1, 0.42);
+      ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.textAlign = "center";
+      ctx.font = `900 ${Math.max(8, 15 * np.scale)}px sans-serif`;
+      ctx.fillText("27", 0, 0); ctx.restore();
+    }
+  }
   // Bahn-Markierungen
   for (let i = 0; i < 30; i++) {
     const dz = i * 90 - (S.distance % 90);
@@ -910,8 +1053,10 @@ function render(t, dt) {
   if (S.camera !== 2) {
     const size = planeSize();
     const bob = S.airborne ? Math.sin(t * 2.2) * 4 : (S.speed > 5 ? Math.sin(t * 26) * Math.min(3, S.speed/60) : 0);
-    const cy = Math.max(size * 0.62, Math.min(H - size * 0.62, H * 0.70 - S.pitch * 18 + bob));
-    drawPlane(viewCX() + S.roll * 12, cy, size, t);
+    const cy = flying
+      ? Math.max(size * 0.62, Math.min(H - size * 0.62, H * 0.70 - S.pitch * 18 + bob))
+      : H * 0.44 + bob;
+    drawPlane((flying ? viewCX() : W * 0.40) + S.roll * 12, cy, flying ? size : Math.min(size * 1.25, H * 0.62), t);
   } else {
     drawCockpitNose(t);
     // Cockpit-Rahmen
@@ -1095,8 +1240,9 @@ function loop(now) {
   } else if (!flying) {
     // Demo-Flug hinter dem Menü
     S.distance += dt * 42;
-    S.alt = 55 + Math.sin(now / 2400) * 9;
-    S.roll = Math.sin(now / 3100) * 0.35;
+    S.alt = 42 + Math.sin(now / 2400) * 7;
+    S.roll = Math.sin(now / 3100) * 0.22;
+    S.camera = 0; S.engine = true; S.gear = true; S.lights = true;
     spawnAhead();
   }
   render(now / 1000, dt);
