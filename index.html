@@ -20,7 +20,7 @@
     <div id="hud-left">
       <div class="gauge"><span class="gauge-label">Höhe</span><span class="gauge-value" id="hud-alt">0 m</span></div>
       <div class="gauge"><span class="gauge-label">Tempo</span><span class="gauge-value" id="hud-speed">0 km/h</span></div>
-      <div class="gauge"><span class="gauge-label">Gas</span>
+      <div class="gauge"><span class="gauge-label">Throttle</span>
         <div id="throttle-bar"><div id="throttle-fill"></div></div>
       </div>
       <div class="gauge small"><span id="hud-engine">🔴 Motor aus</span><span id="hud-gear">🛬 Fahrwerk unten</span></div>
@@ -30,7 +30,7 @@
         <div class="check-title">✅ CHECKLISTE</div>
         <div class="check" id="check-doors">⬜ Türen schließen</div>
         <div class="check" id="check-engine">⬜ Motor starten (E)</div>
-        <div class="check" id="check-throttle">⬜ Gas geben (Shift)</div>
+        <div class="check" id="check-throttle">⬜ Throttle geben (Shift)</div>
         <div class="check" id="check-takeoff">⬜ Abheben (↑ / W)</div>
         <div class="check" id="check-gear">⬜ Fahrwerk einfahren (G)</div>
       </div>
@@ -66,8 +66,8 @@
         <button class="touch-btn" data-key="down">▼</button>
       </div>
       <div class="touch-col">
-        <button class="touch-btn gas" data-key="throttleUp">Gas +</button>
-        <button class="touch-btn gas" data-key="throttleDown">Gas −</button>
+        <button class="touch-btn gas" data-key="throttleUp">Throttle +</button>
+        <button class="touch-btn gas" data-key="throttleDown">Throttle −</button>
       </div>
     </div>
   </div>
@@ -99,9 +99,9 @@
       <button id="btn-install" class="ghost-btn hidden">📱 Als App installieren</button>
 
       <div class="controls-help">
-        <b>Steuerung:</b> E = Motor · Shift/Strg oder +/− = Gas · ↑↓←→ oder WASD = steuern ·
+        <b>Steuerung:</b> E = Motor · Fn+↑ / Fn+↓ (oder Shift/Strg, +/−) = Throttle stärker/schwächer · ↑ = hoch, ↓ = runter, ←→ = lenken (oder WASD) ·
         G = Fahrwerk · Leertaste = Bremse · C = Kamera · Esc = Menü<br>
-        Auf dem Handy gibt es Touch-Buttons. Tipp: Erst Motor an, dann Vollgas, bei genug Tempo ↑ drücken!
+        Auf dem Handy gibt es Touch-Buttons. Tipp: Erst Motor an, dann Voll-Throttle, bei genug Tempo ↑ drücken!
       </div>
       <div class="brand">von <b>vincent.code</b></div>
     </div>

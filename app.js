@@ -128,7 +128,7 @@ const keys = {};
 function toggleEngine() {
   if (!flying || paused) return;
   S.engine = !S.engine;
-  toast(S.engine ? "🟢 Motor läuft! Jetzt Gas geben (Shift / Gas +)" : "🔴 Motor aus");
+  toast(S.engine ? "🟢 Motor läuft! Jetzt Throttle geben (Shift / Throttle +)" : "🔴 Motor aus");
   updateChecklist();
 }
 function toggleGear() {
@@ -141,7 +141,7 @@ function toggleGear() {
 }
 window.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
-  if (["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k)) e.preventDefault();
+  if (["arrowup","arrowdown","arrowleft","arrowright"," ","pageup","pagedown"].includes(k)) e.preventDefault();
   keys[k] = true;
   if (e.repeat) return;
   if (k === "e") toggleEngine();
@@ -178,8 +178,8 @@ function input(name) {
     case "down": return keys["arrowdown"] || keys["s"] || keys["down"];
     case "left": return keys["arrowleft"] || keys["a"] || keys["left"];
     case "right": return keys["arrowright"] || keys["d"] || keys["right"];
-    case "throttleUp": return keys["shift"] || keys["+"] || keys["throttleup"];
-    case "throttleDown": return keys["control"] || keys["-"] || keys["throttledown"];
+    case "throttleUp": return keys["shift"] || keys["+"] || keys["pageup"] || keys["throttleup"];
+    case "throttleDown": return keys["control"] || keys["-"] || keys["pagedown"] || keys["throttledown"];
     case "brake": return keys[" "] || keys["brake"];
   }
   return false;
@@ -202,7 +202,7 @@ function updateChecklist() {
 function missionProgress() {
   const m = mission();
   switch (m.id) {
-    case "start": return [S.tookOff ? 1 : 0, m.target, S.tookOff ? "Abgehoben!" : "Motor an (E), Vollgas, dann ↑"];
+    case "start": return [S.tookOff ? 1 : 0, m.target, S.tookOff ? "Abgehoben!" : "Motor an (E), Voll-Throttle, dann ↑"];
     case "ringe": return [S.rings, m.target, `${S.rings} von ${m.target} Ringen`];
     case "sterne": return [S.starsGot, m.target, `${S.starsGot} von ${m.target} Sternen`];
     case "hoehe": return [Math.floor(S.maxAlt), m.target, `Höchste Höhe: ${Math.floor(S.maxAlt)} m`];
@@ -247,10 +247,10 @@ function checkMission() {
 function update(dt) {
   const p = plane();
   S.flightTime += dt;
-  // Gas
+  // Throttle
   if (input("throttleUp")) S.throttle = Math.min(1, S.throttle + dt * 0.55);
   if (input("throttleDown")) S.throttle = Math.max(0, S.throttle - dt * 0.55);
-  if (!S.engine && S.throttle > 0 && S.speed < 1) { /* Gas ohne Motor bringt nichts */ }
+  if (!S.engine && S.throttle > 0 && S.speed < 1) { /* Throttle ohne Motor bringt nichts */ }
   // Tempo
   // In der Luft gleitet das Flugzeug weiter (wird nie komplett langsam)
   const target = Math.max(S.engine ? S.throttle * p.maxSpeed : 0, S.airborne ? p.takeoff * 0.85 : 0);
@@ -306,7 +306,7 @@ function update(dt) {
     }
   }
   S.shake = Math.max(0, S.shake - dt * 2);
-  if (S.airborne && S.speed < p.takeoff * 0.82 && S.alt > 12) toast("⚠️ Zu langsam! Mehr Gas geben!", 900);
+  if (S.airborne && S.speed < p.takeoff * 0.82 && S.alt > 12) toast("⚠️ Zu langsam! Mehr Throttle geben!", 900);
   updateHUD(); updateChecklist(); checkMission();
 }
 function touchDown() {
@@ -323,7 +323,7 @@ function touchDown() {
   }
   if (!gentle || !slowEnough) {
     S.shake = 0.8;
-    toast(!gentle ? "💥 Zu hart aufgesetzt! Sanfter sinken." : "💨 Zu schnell gelandet! Vorher Gas wegnehmen.");
+    toast(!gentle ? "💥 Zu hart aufgesetzt! Sanfter sinken." : "💨 Zu schnell gelandet! Vorher Throttle wegnehmen.");
     if (S.speed > 60) { S.alt = 6; S.airborne = true; S.vy = 3; return; } // wieder hochfedern
   }
   if (onRunway && gentle && slowEnough && S.wasAirborne) {
