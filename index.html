@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>SkyPilot – Flugspiel von vincent.code</title>
-<meta name="description" content="SkyPilot: kostenloses Flugspiel im Browser mit Cockpit, verschiedenen Flugzeugen, Maps, Missionen, Profilen und Rangliste. Als App installierbar.">
+<meta name="description" content="SkyPilot: realistisches Flugspiel im Browser mit Weltkarte, Wetter, Glas-Cockpit, Autopilot, Karriere, Profilen und Rangliste. Als App installierbar.">
 <meta name="theme-color" content="#0b1e3a">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -42,13 +42,32 @@
       <div class="check" id="check-takeoff">⬜ Abheben (Pfeil ↓)</div>
       <div class="check" id="check-gear">⬜ Fahrwerk einfahren (G)</div>
     </div>
+    <div id="atc-box" class="hidden"><div class="atc-head">🎧 FUNK / ATC</div><div id="atc-text">Tower bereit.</div></div>
+    <div id="stall-warning" class="hidden">⚠️ STALL</div>
+    <div id="route-box"><span id="route-text">Route</span><div id="route-bar"><div id="route-fill"></div></div></div>
     <div id="toast" class="hidden"></div>
     <div id="big-message" class="hidden"></div>
   </div>
 
   <!-- ============ COCKPIT-PANEL LINKS ============ -->
   <div id="cockpit" class="hidden">
-    <div class="cockpit-title">✈️ SKYPILOT</div>
+    <div class="cockpit-title">✈️ SKYPILOT · GLAS-COCKPIT</div>
+    <div class="glass-row">
+      <div class="glass-display"><canvas id="pfd" width="220" height="170"></canvas><div class="inst-label">PFD</div></div>
+      <div class="glass-display"><canvas id="mfd" width="220" height="170"></canvas><div class="inst-label">MFD · ROUTE</div></div>
+    </div>
+    <div class="panel-box autopilot-box">
+      <div class="panel-label">AUTOPILOT <span id="ap-status">AUS</span></div>
+      <div class="ap-row">
+        <button class="ap-btn" id="btn-ap">AP</button>
+        <button class="ap-btn" id="btn-hdg">HDG</button>
+        <button class="ap-btn" id="btn-alt">ALT</button>
+        <button class="ap-btn" id="btn-vs">VS</button>
+      </div>
+      <div class="ap-targets"><span id="ap-hdg-val">HDG 000°</span><span id="ap-alt-val">ALT 600 m</span><span id="ap-vs-val">VS 0</span></div>
+      <div class="trim-row"><span>Trimmung</span><button id="trim-down" class="mini-btn">−</button><div id="trim-bar"><i id="trim-fill"></i></div><button id="trim-up" class="mini-btn">+</button><b id="trim-val">0%</b></div>
+      <div class="warn-row"><span class="warn-lamp" id="warn-stall">STALL</span><span class="warn-lamp" id="warn-gear">FAHRWERK</span><span class="warn-lamp" id="warn-flaps">KLAPPEN</span><span class="warn-lamp" id="warn-ap">AP</span></div>
+    </div>
 
     <!-- Throttle-Schieber -->
     <div class="panel-box">
@@ -136,11 +155,20 @@
   <!-- Flugsim-HUD: Joystick links, Throttle rechts, Knöpfe rechts -->
   <div id="touch-controls" class="hidden">
     <div id="joystick" aria-label="Joystick: ziehen zum Lenken"><div id="joystick-knob">✈️</div></div>
+    <div id="steer-pad" aria-label="Links Rechts Steuerung">
+      <button class="touch-btn steer" data-key="left">◀<small>Links</small></button>
+      <div class="steer-col">
+        <button class="touch-btn steer" data-key="up">▲<small>Hoch</small></button>
+        <button class="touch-btn steer" data-key="down">▼<small>Runter</small></button>
+      </div>
+      <button class="touch-btn steer" data-key="right">▶<small>Rechts</small></button>
+    </div>
     <div id="hud-buttons">
       <button class="hud-btn" id="btn-gear2" title="Fahrwerk (G)">🛬<small>Fahrwerk</small></button>
       <button class="hud-btn" id="btn-flaps2" title="Klappen (F)">🪽<small>Klappen</small></button>
       <button class="hud-btn" id="btn-brake2" title="Bremse (, .)">🛑<small>Bremse</small></button>
       <button class="hud-btn" id="btn-camera2" title="Kamera (C)">📷<small>Kamera</small></button>
+      <button class="hud-btn" id="btn-ap2" title="Autopilot (A)">🤖<small>Autopilot</small></button>
     </div>
     <div id="vthrottle" aria-label="Throttle-Schieber">
       <div class="vthrottle-label">THROTTLE</div>
@@ -156,11 +184,12 @@
       <div id="menu-stats">⭐ 0 &nbsp;·&nbsp; 🪙 0</div>
     </div>
     <nav id="menu-nav">
-      <button class="nav-btn active" data-panel="hangar">🛩️<small>Hangar</small></button>
-      <button class="nav-btn" data-panel="maps">🗺️<small>Maps</small></button>
-      <button class="nav-btn" data-panel="missionen">🎯<small>Missionen</small></button>
+      <button class="nav-btn active" data-panel="weltkarte">🌍<small>Freier Flug</small></button>
+      <button class="nav-btn" data-panel="karriere">🎓<small>Karriere</small></button>
+      <button class="nav-btn" data-panel="hangar">🛩️<small>Flugzeuge</small></button>
       <button class="nav-btn" data-panel="profil">👤<small>Profil</small></button>
       <button class="nav-btn" data-panel="rangliste">🏆<small>Rangliste</small></button>
+      <button class="nav-btn" data-panel="einstellungen">⚙️<small>Einstellungen</small></button>
     </nav>
     <div id="plane-showcase">
       <button id="plane-prev" class="showcase-arrow" aria-label="Vorheriges Flugzeug">◀</button>
@@ -168,6 +197,13 @@
       <button id="plane-next" class="showcase-arrow" aria-label="Nächstes Flugzeug">▶</button>
     </div>
     <div class="menu-card">
+
+      <div class="menu-section panel" data-panel="weltkarte">
+        <h2>🌍 Weltkarte · Flugplanung</h2>
+        <div class="plan-mode"><button id="plan-from" class="plan-mode-btn active">🛫 Start wählen</button><button id="plan-to" class="plan-mode-btn">🛬 Ziel wählen</button></div>
+        <div id="world-map" aria-label="Weltkarte mit Flughäfen"></div>
+        <div id="flight-plan"></div>
+      </div>
 
       <!-- Konto / Profil / Rangliste -->
       <div class="menu-section panel hidden" data-panel="profil" id="account-section">
@@ -195,18 +231,18 @@
         <div id="rank-list"><div class="rank-empty">Lädt …</div></div>
       </div>
 
-      <div class="menu-section panel" data-panel="hangar">
+      <div class="menu-section panel hidden" data-panel="hangar">
         <h2>🛩️ Flugzeug (Hangar)</h2>
         <div id="plane-list" class="card-row"></div>
       </div>
 
-      <div class="menu-section panel hidden" data-panel="maps">
-        <h2>🗺️ Map</h2>
+      <div class="menu-section panel hidden" data-panel="einstellungen">
+        <h2>⚙️ Einstellungen</h2><div class="settings-label">🌦️ Wetter</div><div id="weather-list" class="chip-row"></div><div class="settings-label">🕐 Tageszeit</div><div id="time-list" class="chip-row"></div><div class="settings-label">🗺️ Landschaft</div>
         <div id="map-list" class="card-row"></div>
       </div>
 
-      <div class="menu-section panel hidden" data-panel="missionen">
-        <h2>🎯 Mission</h2>
+      <div class="menu-section panel hidden" data-panel="karriere">
+        <h2>🎓 Karriere & Missionen</h2><div id="career-box"></div>
         <div id="mission-list"></div>
       </div>
 
@@ -216,7 +252,7 @@
       <div class="controls-help">
         <b>PC-Steuerung wie Google Earth Pro:</b> Fn+↑ (Page Up) = Throttle stärker · Fn+↓ (Page Down) = Throttle schwächer ·
         ↓ = Nase hoch / steigen · ↑ = Nase runter / sinken · ←→ = rollen/lenken ·
-        G = Fahrwerk · F = Klappen · , und . = Bremse · Leertaste = Pause · E = Motor · C = Kamera<br>
+        G = Fahrwerk · F = Klappen-Stufen · , und . = Bremse · Leertaste = Pause · E = Motor · C = Kamera · A = Autopilot · 1/2 = Trimmung<br>
         Im Cockpit kannst du alle Knöpfe, Schalter, den Throttle-Schieber und das Steuerhorn auch mit Maus/Finger bedienen.
         Tipp: Türen + Gurte, Motor an, dann Fn+↑ für Voll-Throttle, bei genug Tempo ↓ drücken zum Abheben!
       </div>

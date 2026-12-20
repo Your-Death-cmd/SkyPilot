@@ -1,10 +1,12 @@
 # ✈️ SkyPilot – Flugspiel von vincent.code
 
-Kostenloses Flugspiel als Webseite, **im Querformat** wie ein echter
-Flugsimulator: Cockpit-Panel links mit Throttle-Schieber, Motor-Knopf,
-Instrumenten, Schaltern, Steuerhorn und Checkliste – dazu verschiedene
-Flugzeuge, Maps, Missionen, **Profile mit Passwort und Rangliste**.
-Im Browser spielbar und als App installierbar (PWA).
+Kostenloses Flugspiel als Webseite, **im Querformat** fast wie ein großer
+Flugsimulator: Weltkarte mit Flugplanung (Start/Ziel, Route, Entfernung),
+Wetter und Tageszeit, Glas-Cockpit mit PFD/MFD, Autopilot (AP/HDG/ALT/VS),
+Funk/ATC, Karriere mit XP, Level und Lizenzen, 7 Flugzeuge, Maps,
+Missionen, **Profile mit Passwort und Rangliste**. Realistische prozedurale
+Grafik mit Satelliten-Boden, Wäldern, Stadt, Bergen, Wasser, Wolken,
+Regen auf der Scheibe und Kondensstreifen. Als App installierbar (PWA).
 
 ## Starten (lokal testen)
 

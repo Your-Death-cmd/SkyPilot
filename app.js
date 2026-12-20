@@ -13,11 +13,38 @@ window.addEventListener("resize", resize); resize();
 
 /* ---------------- Daten ---------------- */
 const PLANES = [
-  { id:"klein", emoji:"🛩️", name:"Kleinflugzeug", desc:"Leicht zu fliegen – perfekt für den ersten Start.", color:"#f8fafc", accent:"#ef4444", maxSpeed:230, accel:0.55, handling:1.0, takeoff:80, prop:true },
-  { id:"sport", emoji:"✈️", name:"Sportflugzeug", desc:"Schnell und wendig für Ringe und Sterne.", color:"#fb923c", accent:"#1e3a8a", maxSpeed:380, accel:0.85, handling:1.4, takeoff:105, prop:true },
-  { id:"doppel", emoji:"🛫", name:"Doppeldecker", desc:"Klassiker mit zwei Flügeln, super Kurven.", color:"#facc15", accent:"#b91c1c", maxSpeed:270, accel:0.65, handling:1.55, takeoff:75, prop:true, biplane:true },
-  { id:"wasser", emoji:"🦆", name:"Wasserflugzeug", desc:"Mit Schwimmern – landet sogar auf Wasser.", color:"#2dd4bf", accent:"#0f766e", maxSpeed:290, accel:0.7, handling:0.95, takeoff:90, prop:true, floats:true },
-  { id:"jet", emoji:"🚀", name:"Düsenjet", desc:"Extrem schnell! Braucht eine lange Startbahn.", color:"#334155", accent:"#38bdf8", maxSpeed:760, accel:1.25, handling:0.8, takeoff:185, prop:false },
+  { id:"klein", emoji:"🛩️", name:"Wolkenfloh 172", desc:"Leicht zu fliegen – perfekt für den ersten Start.", color:"#f8fafc", accent:"#ef4444", maxSpeed:230, accel:0.55, handling:1.0, takeoff:80, prop:true },
+  { id:"sport", emoji:"✈️", name:"Falke Sport", desc:"Schnell und wendig für Ringe und Sterne.", color:"#fb923c", accent:"#1e3a8a", maxSpeed:380, accel:0.85, handling:1.4, takeoff:105, prop:true },
+  { id:"doppel", emoji:"🛫", name:"Retro Doppeldecker", desc:"Klassiker mit zwei Flügeln, super Kurven.", color:"#facc15", accent:"#b91c1c", maxSpeed:270, accel:0.65, handling:1.55, takeoff:75, prop:true, biplane:true },
+  { id:"wasser", emoji:"🦆", name:"Seeadler Wasser", desc:"Mit Schwimmern – landet sogar auf Wasser.", color:"#2dd4bf", accent:"#0f766e", maxSpeed:290, accel:0.7, handling:0.95, takeoff:90, prop:true, floats:true },
+  { id:"jet", emoji:"🚀", name:"Blitzjet", desc:"Extrem schnell! Braucht eine lange Startbahn.", color:"#334155", accent:"#38bdf8", maxSpeed:760, accel:1.25, handling:0.8, takeoff:185, prop:false },
+  { id:"turbo", emoji:"🛫", name:"TurboProp Albatros", desc:"Zwei Propeller, stark und gut für Reisen.", color:"#e0f2fe", accent:"#0369a1", maxSpeed:520, accel:0.95, handling:0.9, takeoff:125, prop:true, twin:true },
+  { id:"airliner", emoji:"✈️", name:"SkyLiner 320", desc:"Großes Passagierflugzeug wie im echten Simulator.", color:"#f8fafc", accent:"#2563eb", maxSpeed:850, accel:0.9, handling:0.62, takeoff:205, prop:false, airliner:true },
+];
+const AIRPORTS = [
+  { id:"berlin", name:"Berlin", code:"BER", x:76, y:31, map:"stadt" },
+  { id:"hamburg", name:"Hamburg", code:"HAM", x:52, y:20, map:"insel" },
+  { id:"koeln", name:"Köln", code:"CGN", x:27, y:48, map:"stadt" },
+  { id:"frankfurt", name:"Frankfurt", code:"FRA", x:38, y:58, map:"stadt" },
+  { id:"stuttgart", name:"Stuttgart", code:"STR", x:42, y:76, map:"berge" },
+  { id:"muenchen", name:"München", code:"MUC", x:68, y:82, map:"berge" },
+  { id:"insel", name:"Insel Sylt", code:"GWT", x:35, y:8, map:"insel" },
+  { id:"berge", name:"Alpen", code:"ALP", x:58, y:94, map:"berge" },
+];
+const WEATHERS = [
+  { id:"klar", emoji:"☀️", name:"Klar", wind:2, turb:0.04, vis:1, cloud:0.35, precip:0 },
+  { id:"bewoelkt", emoji:"☁️", name:"Bewölkt", wind:6, turb:0.16, vis:0.82, cloud:1.25, precip:0 },
+  { id:"regen", emoji:"🌧️", name:"Regen", wind:10, turb:0.34, vis:0.58, cloud:1.55, precip:1 },
+  { id:"gewitter", emoji:"⛈️", name:"Gewitter", wind:17, turb:0.72, vis:0.45, cloud:1.9, precip:1.6 },
+  { id:"schnee", emoji:"❄️", name:"Schnee", wind:8, turb:0.25, vis:0.52, cloud:1.35, precip:1 },
+];
+const DAYTIMES = [
+  { id:"morgen", emoji:"🌅", name:"Morgen" }, { id:"tag", emoji:"☀️", name:"Tag" },
+  { id:"abend", emoji:"🌇", name:"Abend" }, { id:"nacht", emoji:"🌙", name:"Nacht" },
+];
+const LICENSES = [
+  { xp:0, name:"Flugschüler" }, { xp:250, name:"Privatpilot" }, { xp:700, name:"Instrumentenpilot" },
+  { xp:1500, name:"Linienpilot" }, { xp:3000, name:"Kapitän" },
 ];
 const MAPS = [
   { id:"insel", emoji:"🏝️", name:"Tropen-Insel", desc:"Palmen, Strand und blaues Meer.", skyTop:"#1d7fe0", skyBot:"#bfe9ff", ground:"#3fae5a", groundAlt:"#359551", water:"#1593c9", far:"#2e7d5b", object:"palm", sun:"#fff3b0" },
@@ -39,13 +66,28 @@ const MISSIONS = [
 
 /* ---------------- Speicherstand ---------------- */
 const SAVE_KEY = "skypilot-save-v1";
-let save = { plane:"klein", map:"insel", mission:"start", coins:0, stars:0, completed:[], flights:0, bestAlt:0 };
+let save = { plane:"klein", map:"insel", mission:"start", coins:0, stars:0, completed:[], flights:0, bestAlt:0, xp:0, weather:"klar", daytime:"tag", from:"berlin", to:"muenchen" };
 let auth = null; try { auth = JSON.parse(localStorage.getItem("skypilot-auth")); } catch(e) {}
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && typeof s === "object") save = Object.assign(save, s); } catch (e) {}
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 const plane = () => PLANES.find(p => p.id === save.plane) || PLANES[0];
 const map = () => MAPS.find(m => m.id === save.map) || MAPS[0];
 const mission = () => MISSIONS.find(m => m.id === save.mission) || MISSIONS[0];
+const weather = () => WEATHERS.find(w => w.id === save.weather) || WEATHERS[0];
+const daytime = () => DAYTIMES.find(d => d.id === save.daytime) || DAYTIMES[1];
+const airport = (id) => AIRPORTS.find(a => a.id === id) || AIRPORTS[0];
+function routeKm() { const a=airport(save.from), b=airport(save.to); return Math.max(35, Math.round(Math.hypot(a.x-b.x,a.y-b.y)*11.5)); }
+function routeMeters() { return routeKm()*18; }
+function pilotLevel() { return Math.floor(Math.sqrt((save.xp||0)/90))+1; }
+function license() { let l=LICENSES[0]; for (const x of LICENSES) if ((save.xp||0)>=x.xp) l=x; return l; }
+function nextLicense() { return LICENSES.find(x => (save.xp||0)<x.xp) || null; }
+function gainXP(n, why) {
+  if (!n) return;
+  const before = license().name;
+  save.xp = (save.xp||0)+n; persist();
+  if (license().name !== before) bigMessage(`🎓 Neue Lizenz!<br><span style="font-size:.52em">Du bist jetzt ${license().name}</span>`, 3600);
+  else if (why) toast(`+${n} XP · ${why}`, 1900);
+}
 
 /* ---------------- Menü aufbauen ---------------- */
 function statBar(label, v) {
@@ -79,6 +121,41 @@ function buildMenu() {
   $("showcase-info").innerHTML = `<div class="sc-name">${cp.emoji} ${cp.name}</div><div class="sc-desc">${cp.desc}</div>` +
     statBar("Tempo", cp.maxSpeed/760) + statBar("Wendigkeit", cp.handling/1.6);
   $("hud-stars").textContent = `⭐ ${save.stars}   🪙 ${save.coins}`;
+  buildWorldMap(); buildSettings(); buildCareer();
+  $("menu-stats").textContent += `  ·  🎓 Lv.${pilotLevel()} ${license().name}`;
+}
+let planMode = "from";
+function buildWorldMap() {
+  const el = $("world-map"); if (!el) return;
+  const a = airport(save.from), b = airport(save.to);
+  const midx=(a.x+b.x)/2, midy=Math.min(a.y,b.y)-13;
+  el.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M ${a.x} ${a.y} Q ${midx} ${midy} ${b.x} ${b.y}" fill="none" stroke="#ffd23f" stroke-width="1.5" stroke-dasharray="3 2"/><circle cx="${a.x}" cy="${a.y}" r="2.4" fill="#4ade80"/><circle cx="${b.x}" cy="${b.y}" r="2.4" fill="#fbbf24"/></svg>` +
+    AIRPORTS.map(ap => `<button class="airport-dot ${ap.id===save.from?"from":""} ${ap.id===save.to?"to":""}" data-airport="${ap.id}" style="left:${ap.x}%;top:${ap.y}%"><i></i><span>${ap.name} ${ap.code}</span></button>`).join("");
+  el.querySelectorAll("[data-airport]").forEach(btn => btn.onclick = () => {
+    const id = btn.dataset.airport;
+    if (planMode === "from") { if (id === save.to) save.to = save.from; save.from = id; planMode = "to"; }
+    else { if (id === save.from) save.from = save.to; save.to = id; }
+    save.map = airport(save.from).map; persist(); buildMenu(); resetFlight(true);
+  });
+  $("plan-from").classList.toggle("active", planMode === "from");
+  $("plan-to").classList.toggle("active", planMode === "to");
+  const mins = Math.max(4, Math.round(routeKm() / Math.max(120, plane().maxSpeed) * 60));
+  $("flight-plan").innerHTML = `<b>Flugplan:</b> 🛫 ${a.name} (${a.code}) → 🛬 ${b.name} (${b.code})<br>` +
+    `📏 ${routeKm()} km · ⏱️ ca. ${mins} Min. · 🛩️ ${plane().name}<br>${weather().emoji} ${weather().name} · ${daytime().emoji} ${daytime().name} · 🗺️ ${map().name}`;
+}
+function buildSettings() {
+  $("weather-list").innerHTML = WEATHERS.map(w => `<button class="chip ${w.id===save.weather?"selected":""}" data-weather="${w.id}">${w.emoji} ${w.name}</button>`).join("");
+  $("time-list").innerHTML = DAYTIMES.map(d => `<button class="chip ${d.id===save.daytime?"selected":""}" data-daytime="${d.id}">${d.emoji} ${d.name}</button>`).join("");
+  document.querySelectorAll("[data-weather]").forEach(b => b.onclick = () => { save.weather=b.dataset.weather; persist(); buildMenu(); });
+  document.querySelectorAll("[data-daytime]").forEach(b => b.onclick = () => { save.daytime=b.dataset.daytime; persist(); buildMenu(); });
+}
+function buildCareer() {
+  const lic = license(), nxt = nextLicense();
+  const pct = nxt ? Math.min(100, Math.max(0, ((save.xp||0)-lic.xp)/(nxt.xp-lic.xp)*100)) : 100;
+  $("career-box").innerHTML = `<div class="career-level">🎓 Level ${pilotLevel()} · ${lic.name}</div>` +
+    `<div>${save.xp||0} XP${nxt ? ` · noch ${nxt.xp-(save.xp||0)} XP bis ${nxt.name}` : " · höchste Lizenz erreicht!"}</div>` +
+    `<div class="xp-bar"><i style="width:${pct}%"></i></div>` +
+    `<div class="license-row">${LICENSES.map(l => `<span class="license ${(save.xp||0)>=l.xp?"earned":""}">${(save.xp||0)>=l.xp?"✅":"🔒"} ${l.name}</span>`).join("")}</div>`;
 }
 
 /* Menü-Navigation wie Flugsim-App */
@@ -92,6 +169,8 @@ function stepPlane(dir) {
   save.plane = PLANES[(i + dir + PLANES.length) % PLANES.length].id;
   persist(); buildMenu();
 }
+$("plan-from").addEventListener("click", () => { planMode="from"; buildWorldMap(); });
+$("plan-to").addEventListener("click", () => { planMode="to"; buildWorldMap(); });
 $("plane-prev").addEventListener("click", () => stepPlane(-1));
 $("plane-next").addEventListener("click", () => stepPlane(1));
 
@@ -109,6 +188,9 @@ function resetFlight(demo) {
     flightTime:0, airTime:0, rings:0, starsGot:0, maxAlt: demo?55:0, maxSpeed:0,
     missionDone:false, camera: demo ? 0 : 2, flaps:false, shake:0, gearCycled:false, tookOff:false,
     lights:true, doors:false, belts:false, yokePitch:0, yokeRoll:0, heading:0,
+    flapStage:0, trim:0, wind:0, gust:0, stall:false, landingRating:"",
+    ap:false, apHdg:false, apAlt:false, apVs:false, targetHdg:0, targetAlt:600, targetVs:0,
+    atcStage:0, routeDone:false, contrail:[], precip: [],
   };
   objects = []; nextSpawnZ = 350;
   spawnAhead();
@@ -119,7 +201,10 @@ function spawnAhead() {
     const z = nextSpawnZ;
     // Landschafts-Objekte links und rechts
     for (const side of [-1, 1]) {
-      if (Math.random() < 0.85) objects.push({ type:"scenery", z: z + Math.random()*50, x: side*(42 + Math.random()*95), seed: Math.random(), taken:false });
+      const density = map().id === "stadt" ? 3 : 1;
+      for (let k=0;k<density;k++) if (Math.random() < 0.92)
+        objects.push({ type:"scenery", z: z + Math.random()*120, x: side*(38 + Math.random()*(map().id==="stadt"?150:105)), seed: Math.random(), taken:false });
+      if (Math.random() < 0.55) objects.push({ type:"car", z: z + Math.random()*100, x: side*88 + (Math.random()*4-2), seed: Math.random(), taken:false, dir: side });
     }
     if (z > 300 && z % 4500 < 130) {
       objects.push({ type:"tower", z: z + 60, x: 58, seed: Math.random(), taken:false });
@@ -147,6 +232,12 @@ function bigMessage(html, ms) {
   clearTimeout(bigTimer); bigTimer = setTimeout(() => b.classList.add("hidden"), ms || 3200);
 }
 
+let atcTimer=0;
+function atc(msg, ms) {
+  const box=$("atc-box"); if(!box) return;
+  $("atc-text").textContent = msg; box.classList.remove("hidden");
+  clearTimeout(atcTimer); atcTimer=setTimeout(()=>box.classList.add("hidden"), ms||5200);
+}
 /* ---------------- Eingaben ---------------- */
 const keys = {};
 function toggleEngine() {
@@ -163,10 +254,19 @@ function toggleGear() {
   toast(S.gear ? "🛬 Fahrwerk unten – bereit zur Landung" : "✈️ Fahrwerk eingefahren");
   updateChecklist();
 }
-function toggleFlaps() {
+function toggleFlaps(dir) {
   if (!flying || paused) return;
-  S.flaps = !S.flaps;
-  toast(S.flaps ? "🪽 Klappen raus – langsamer fliegen" : "🪽 Klappen rein");
+  S.flapStage = Math.max(0, Math.min(3, (S.flapStage||0) + (dir || 1)));
+  if ((dir || 1) > 0 && S.flapStage === 3 && S.flaps) S.flapStage = 0;
+  S.flaps = S.flapStage > 0;
+  toast(S.flapStage ? `🪽 Klappen Stufe ${S.flapStage}/3` : "🪽 Klappen eingefahren");
+}
+function toggleAutopilot() {
+  if (!flying || paused) return;
+  S.ap = !S.ap;
+  if (S.ap) { S.apHdg = true; S.apAlt = true; S.targetHdg = Math.round(S.heading); S.targetAlt = Math.max(250, Math.round(S.alt/50)*50 || 600); }
+  toast(S.ap ? "🤖 Autopilot AN (HDG + ALT)" : "🤖 Autopilot AUS – du steuerst");
+  atc(S.ap ? "Tower: Autopilot bestätigt. Kurs und Höhe halten." : "Tower: Manuelle Steuerung bestätigt.");
 }
 function toggleLights() { if (!flying || paused) return; S.lights = !S.lights; toast(S.lights ? "💡 Lichter an" : "💡 Lichter aus"); }
 window.addEventListener("keydown", (e) => {
@@ -178,7 +278,10 @@ window.addEventListener("keydown", (e) => {
   if (k === "g") toggleGear();
   if (k === "c") cycleCamera();
   if ((k === "escape" || k === " ") && flying) setPaused(!paused);
-  if (k === "f") toggleFlaps();
+  if (k === "f") toggleFlaps(e.shiftKey ? -1 : 1);
+  if (k === "a" && !e.ctrlKey && !e.metaKey && flying) toggleAutopilot();
+  if (k === "1" && flying) { S.trim=Math.max(-1,S.trim-0.1); toast("Trimmung "+Math.round(S.trim*100)+"%",900); }
+  if (k === "2" && flying) { S.trim=Math.min(1,S.trim+0.1); toast("Trimmung "+Math.round(S.trim*100)+"%",900); }
   if (k === "l") toggleLights();
   if (k === "enter" && !flying) startFlight();
 });
@@ -265,6 +368,13 @@ brakeBtn.addEventListener("pointerdown", e => { e.preventDefault(); keys["brake"
 $("btn-gear2").addEventListener("click", toggleGear);
 $("btn-flaps2").addEventListener("click", toggleFlaps);
 $("btn-camera2").addEventListener("click", cycleCamera);
+$("btn-ap").addEventListener("click", toggleAutopilot);
+$("btn-ap2").addEventListener("click", toggleAutopilot);
+$("btn-hdg").addEventListener("click", () => { if(flying){ S.ap=true; S.apHdg=!S.apHdg; S.targetHdg=Math.round(S.heading); }});
+$("btn-alt").addEventListener("click", () => { if(flying){ S.ap=true; S.apAlt=!S.apAlt; S.targetAlt=Math.max(250,Math.round(S.alt/50)*50||600); }});
+$("btn-vs").addEventListener("click", () => { if(flying){ S.ap=true; S.apVs=!S.apVs; S.targetVs=S.apVs?0:S.targetVs; }});
+$("trim-up").addEventListener("click", () => { if(flying) S.trim=Math.min(1,S.trim+0.1); });
+$("trim-down").addEventListener("click", () => { if(flying) S.trim=Math.max(-1,S.trim-0.1); });
 const brakeBtn2 = $("btn-brake2");
 brakeBtn2.addEventListener("pointerdown", e => { e.preventDefault(); keys["brake"] = true; brakeBtn2.classList.add("held"); });
 ["pointerup","pointerleave","pointercancel"].forEach(ev =>
@@ -273,7 +383,7 @@ function input(name) {
   switch (name) {
     case "up": return keys["arrowdown"] || keys["w"] || keys["up"]; // Google Earth Pro: Pfeil runter = Nase hoch
     case "down": return keys["arrowup"] || keys["s"] || keys["down"]; // Google Earth Pro: Pfeil hoch = Nase runter
-    case "left": return keys["arrowleft"] || keys["a"] || keys["left"];
+    case "left": return keys["arrowleft"] || keys["left"];
     case "right": return keys["arrowright"] || keys["d"] || keys["right"];
     case "throttleUp": return keys["pageup"] || keys["+"] || keys["throttleup"]; // Fn+Pfeil hoch = Page Up
     case "throttleDown": return keys["pagedown"] || keys["-"] || keys["throttledown"]; // Fn+Pfeil runter = Page Down
@@ -329,10 +439,10 @@ function checkMission() {
     if (firstTime) {
       save.completed.push(m.id);
       save.coins += m.reward;
-      save.stars += 3;
+      save.stars += 3; gainXP(120 + m.reward, m.name);
     } else {
       save.coins += Math.round(m.reward / 4);
-      save.stars += 1;
+      save.stars += 1; gainXP(45, m.name);
     }
     persist(); buildMenu(); syncScore();
     bigMessage(`🎉 Mission geschafft!<br><span style="font-size:.55em">${m.emoji} ${m.name} · +🪙 ${firstTime ? m.reward : Math.round(m.reward/4)} · +⭐ ${firstTime ? 3 : 1}</span>`);
@@ -343,8 +453,16 @@ function checkMission() {
 
 /* ---------------- Physik ---------------- */
 function update(dt) {
-  const p = plane();
+  const p = plane(), wx = weather();
   S.flightTime += dt;
+  S.wind = wx.wind * Math.sin(S.flightTime*0.35) + wx.wind*0.45;
+  S.gust = Math.sin(S.flightTime*2.7)*wx.turb + Math.sin(S.flightTime*6.1)*wx.turb*0.45;
+  // ATC-Ablauf
+  if (S.atcStage===0 && S.engine) { S.atcStage=1; atc(`Tower ${airport(save.from).name}: ${plane().name}, Rollen zur Bahn 27 erlaubt.`); }
+  if (S.atcStage===1 && S.throttle>0.75 && !S.airborne) { S.atcStage=2; atc(`Tower: Start freigegeben! Wind ${Math.round(Math.abs(S.wind))} km/h. Guten Flug nach ${airport(save.to).name}.`); }
+  if (S.atcStage===2 && S.airborne && S.alt>180) { S.atcStage=3; atc(`Radar: Kontakt. Steigen auf ${S.targetAlt} m, Kurs Richtung ${airport(save.to).name}.`); }
+  if (S.atcStage===3 && S.distance>routeMeters()*0.72) { S.atcStage=4; atc(`Tower ${airport(save.to).name}: Sinkflug erlaubt. Bahn 27, PAPI-Lichter beachten.`); }
+  if (!S.routeDone && S.distance>=routeMeters()) { S.routeDone=true; gainXP(180,"Route geschafft"); save.coins+=150; persist(); bigMessage(`🛬 Ziel erreicht!<br><span style="font-size:.5em">${airport(save.from).name} → ${airport(save.to).name} · +🪙150</span>`); atc(`Tower ${airport(save.to).name}: Willkommen! Landung auf Bahn 27 freigegeben.`); }
   // Throttle
   if (input("throttleUp")) S.throttle = Math.min(1, S.throttle + dt * 0.55);
   if (input("throttleDown")) S.throttle = Math.max(0, S.throttle - dt * 0.55);
@@ -352,19 +470,27 @@ function update(dt) {
   // Tempo
   // In der Luft gleitet das Flugzeug weiter (wird nie komplett langsam)
   const target = Math.max(S.engine ? S.throttle * p.maxSpeed : 0, S.airborne ? p.takeoff * 0.85 : 0);
-  const rate = (target > S.speed ? 42 * p.accel + 18 : 30) ;
-  S.speed += Math.max(-rate * dt, Math.min(rate * dt, target - S.speed));
+  const dragTarget = Math.max(0, target - S.flapStage*16 - (S.gear&&S.airborne?10:0));
+  const rate = (dragTarget > S.speed ? 42 * p.accel + 18 : 30) ;
+  S.speed += Math.max(-rate * dt, Math.min(rate * dt, dragTarget - S.speed));
   if (input("brake") && !S.airborne) S.speed = Math.max(0, S.speed - 75 * dt);
   if (!S.airborne && Math.abs(S.x) > 26) S.speed = Math.max(0, S.speed - 14 * dt); // Gras bremst
   S.speed = Math.max(0, S.speed);
   S.maxSpeed = Math.max(S.maxSpeed, S.speed);
   // Steuern
-  const pitchIn = Math.max(-1, Math.min(1, (input("up") ? 1 : 0) - (input("down") ? 1 : 0) + (S.yokePitch || 0)));
-  const rollIn = Math.max(-1, Math.min(1, (input("right") ? 1 : 0) - (input("left") ? 1 : 0) + (S.yokeRoll || 0)));
+  let pitchIn = Math.max(-1, Math.min(1, (input("up") ? 1 : 0) - (input("down") ? 1 : 0) + (S.yokePitch || 0) + S.trim*0.55));
+  let rollIn = Math.max(-1, Math.min(1, (input("right") ? 1 : 0) - (input("left") ? 1 : 0) + (S.yokeRoll || 0)));
+  if (S.ap && S.airborne) {
+    if (S.apHdg) { let dh=((S.targetHdg-S.heading+540)%360)-180; rollIn=Math.max(-0.65,Math.min(0.65,dh/55)); }
+    if (S.apAlt) pitchIn=Math.max(-0.7,Math.min(0.7,(S.targetAlt-S.alt)/260));
+    else if (S.apVs) pitchIn=Math.max(-0.6,Math.min(0.6,(S.targetVs-S.vy)/18));
+    if (S.throttle<0.45) S.throttle=Math.min(0.72,S.throttle+dt*0.25);
+  }
+  if (S.airborne) { pitchIn += S.gust*0.22; rollIn += S.gust*0.30; S.shake=Math.max(S.shake, Math.abs(S.gust)*0.22); }
   S.pitch += (pitchIn - S.pitch) * Math.min(1, dt * 5);
   S.roll += (rollIn - S.roll) * Math.min(1, dt * 5);
   const steerPower = p.handling * (S.airborne ? 26 + S.speed * 0.10 : Math.min(S.speed * 0.35, 16));
-  S.x += S.roll * steerPower * dt;
+  S.x += (S.roll * steerPower + (S.airborne ? S.wind*0.55 : S.wind*0.08)) * dt;
   if (S.airborne) S.heading = (S.heading + S.roll * 22 * dt + 360) % 360;
   S.x = Math.max(-95, Math.min(95, S.x));
   // Höhe
@@ -380,9 +506,13 @@ function update(dt) {
   } else {
     S.airTime += dt;
     let vy = S.pitch * (8 + Math.max(0, lift) * 0.10);
-    if (S.flaps) vy += 2.2; // Klappen geben Auftrieb bei wenig Tempo
-    if (lift < (S.flaps ? -28 : 0)) vy += (lift + (S.flaps ? 28 : 0)) * 0.22; // zu langsam = sinken
+    vy += S.flapStage * 1.35 - S.flapStage*S.flapStage*0.18; // Klappen: Auftrieb + Widerstand
+    const stallSpeed = p.takeoff * (1 - S.flapStage*0.09);
+    S.stall = S.speed < stallSpeed && S.alt > 8;
+    if (S.stall) { vy -= 7 + (stallSpeed-S.speed)*0.18; S.shake=Math.max(S.shake,0.45); }
+    if (lift < (S.flaps ? -28 : 0)) vy += (lift + (S.flaps ? 28 : 0)) * 0.22;
     if (!S.gear) vy += 1.2;
+    vy += S.gust*3.2;
     S.vy += (vy - S.vy) * Math.min(1, dt * 3.5);
     S.vy = Math.max(-32, Math.min(34, S.vy));
     S.alt += S.vy * dt;
@@ -401,18 +531,28 @@ function update(dt) {
       if (S.airborne && dx < 24 && dy < 30) {
         o.taken = true;
         if (o.type === "ring") { S.rings++; save.coins += 5; toast(`⭕ Ring! (${S.rings}) +🪙5`, 1600); }
-        else { S.starsGot++; save.stars += 1; save.coins += 3; toast(`⭐ Stern! (${S.starsGot}) +🪙3`, 1600); }
+        else { S.starsGot++; save.stars += 1; gainXP(45, m.name); save.coins += 3; toast(`⭐ Stern! (${S.starsGot}) +🪙3`, 1600); }
         persist(); $("hud-stars").textContent = `⭐ ${save.stars}   🪙 ${save.coins}`;
       }
     }
   }
+  if (S.airborne && S.alt>260 && S.speed>180) {
+    S.contrail.push({x:S.x,z:S.distance,y:S.alt,life:1});
+    if (S.contrail.length>90) S.contrail.shift();
+  }
+  for (const c of S.contrail) c.life-=dt*0.10;
+  S.contrail=S.contrail.filter(c=>c.life>0);
   S.shake = Math.max(0, S.shake - dt * 2);
-  if (S.airborne && S.speed < p.takeoff * 0.82 && S.alt > 12) toast("⚠️ Zu langsam! Mehr Throttle geben!", 900);
+  if (S.stall) toast("⚠️ STALL! Nase runter (Pfeil ↑) und mehr Throttle!", 900);
   updateHUD(); updateChecklist(); checkMission();
 }
 function touchDown() {
   const p = plane();
   const onRunway = Math.abs(S.x) < 26;
+  const sink = Math.abs(S.vy);
+  const center = Math.max(0, 1-Math.abs(S.x)/26);
+  const rating = Math.max(0, Math.min(100, Math.round(100 - Math.max(0,sink-4)*5 - (1-center)*28 - Math.max(0,S.speed-p.takeoff*1.55)*0.12)));
+  S.landingRating = rating>=90?"Butterweich 🧈":rating>=75?"Sehr gut ⭐":rating>=55?"Okay 👍":"Hart 💥";
   const gentle = S.vy > -17;
   const slowEnough = S.speed < p.takeoff * 2.4;
   S.airborne = false; S.vy = 0;
@@ -429,8 +569,9 @@ function touchDown() {
   }
   if (onRunway && gentle && slowEnough && S.wasAirborne) {
     S.landed = true;
-    bigMessage("🛬 Sanfte Landung!<br><span style='font-size:.5em'>Gut gemacht, Pilot!</span>", 2800);
-    save.coins += 20; persist(); buildMenu();
+    bigMessage(`🛬 Landung: ${S.landingRating}<br><span style='font-size:.5em'>Bewertung ${rating}/100 · Sinken ${sink.toFixed(1)} m/s</span>`, 3400);
+    save.coins += 20 + Math.round(rating/4); gainXP(35+rating, "Landung"); persist(); buildMenu();
+    atc(`Tower ${airport(save.to).name}: Landung bestätigt. Rollen zum Terminal erlaubt.`);
   } else if (!onRunway) {
     toast(p.floats ? "🌊 Wasserlandung! Das geht mit Schwimmern." : "🌿 Landung im Gras – Bahn ist in der Mitte.");
     if (p.floats && map().id === "insel") { S.landed = true; }
@@ -471,7 +612,63 @@ function updateHUD() {
   $("vthrottle-pct").textContent = Math.round(S.throttle * 100) + "%";
   $("btn-gear2").classList.toggle("on", S.gear);
   $("btn-flaps2").classList.toggle("on", S.flaps);
-  drawCompass(); drawTapes(); drawMinimap();
+  $("btn-ap").classList.toggle("on",S.ap); $("btn-ap2").classList.toggle("on",S.ap);
+  $("btn-hdg").classList.toggle("on",S.ap&&S.apHdg); $("btn-alt").classList.toggle("on",S.ap&&S.apAlt); $("btn-vs").classList.toggle("on",S.ap&&S.apVs);
+  $("ap-status").textContent=S.ap?"AN":"AUS";
+  $("ap-hdg-val").textContent="HDG "+String(Math.round(S.targetHdg)).padStart(3,"0")+"°";
+  $("ap-alt-val").textContent="ALT "+S.targetAlt+" m"; $("ap-vs-val").textContent="VS "+(S.vy>=0?"+":"")+S.vy.toFixed(1);
+  $("trim-fill").style.left=(50+S.trim*46)+"%"; $("trim-val").textContent=Math.round(S.trim*100)+"%";
+  $("warn-stall").classList.toggle("on",!!S.stall);
+  $("warn-gear").classList.toggle("on",S.airborne&&S.alt<180&&!S.gear);
+  $("warn-flaps").classList.toggle("on",S.flapStage>0); $("warn-flaps").classList.toggle("green",S.flapStage>0);
+  $("warn-ap").classList.toggle("on",S.ap); $("warn-ap").classList.toggle("green",S.ap);
+  $("stall-warning").classList.toggle("hidden",!S.stall);
+  const prog=Math.min(100,S.distance/Math.max(1,routeMeters())*100);
+  $("route-text").textContent=`${airport(save.from).code} → ${airport(save.to).code} · ${Math.round(prog)}%`;
+  $("route-fill").style.width=prog+"%";
+  drawPFD(); drawMFD(); drawCompass(); drawTapes(); drawMinimap();
+}
+function drawPFD() {
+  const c=$("pfd"); if(!c) return; const g=c.getContext("2d"), w=c.width,h=c.height,cx=w/2,cy=h/2;
+  g.clearRect(0,0,w,h); g.fillStyle="#071426"; g.fillRect(0,0,w,h);
+  g.save(); g.beginPath(); g.rect(38,18,w-76,h-42); g.clip();
+  g.translate(cx,cy); g.rotate(-S.roll*0.65); g.translate(0,S.pitch*34);
+  const grad=g.createLinearGradient(0,-h,0,0); grad.addColorStop(0,"#1d7fe0"); grad.addColorStop(1,"#7dd3fc");
+  g.fillStyle=grad; g.fillRect(-w,-h,w*2,h); g.fillStyle="#7c4a21"; g.fillRect(-w,0,w*2,h);
+  g.fillStyle="#fff"; g.fillRect(-w,-1.5,w*2,3);
+  g.strokeStyle="rgba(255,255,255,.9)"; g.lineWidth=2;
+  for(const dy of[-48,-32,-16,16,32,48]){g.beginPath();g.moveTo(-22,dy);g.lineTo(22,dy);g.stroke();}
+  g.restore();
+  g.strokeStyle="#ffd23f"; g.lineWidth=4; g.lineCap="round";
+  g.beginPath();g.moveTo(cx-48,cy);g.lineTo(cx-14,cy);g.lineTo(cx,cy+9);g.lineTo(cx+14,cy);g.lineTo(cx+48,cy);g.stroke();
+  // tapes
+  g.fillStyle="rgba(0,0,0,.68)"; g.fillRect(4,22,34,h-48); g.fillRect(w-38,22,34,h-48);
+  g.fillStyle="#fff"; g.font="900 15px sans-serif"; g.textAlign="center";
+  g.fillText(Math.round(S.speed),21,cy+5); g.fillText(Math.round(S.alt),w-21,cy+5);
+  g.font="800 9px sans-serif"; g.fillStyle="#7dd3fc"; g.fillText("km/h",21,34); g.fillText("m",w-21,34);
+  g.fillStyle=S.ap?"#4ade80":"#64748b"; g.font="900 12px sans-serif";
+  g.fillText(S.ap?`AP HDG ${String(Math.round(S.targetHdg)).padStart(3,"0")} ALT ${S.targetAlt}`:"AP AUS",cx,15);
+  g.fillStyle="#e0f2fe"; g.fillText(`HDG ${String(Math.round(S.heading)).padStart(3,"0")}°  VS ${S.vy>=0?"+":""}${S.vy.toFixed(1)}`,cx,h-7);
+  if(S.stall){g.fillStyle="#dc2626";g.fillRect(cx-42,cy-48,84,24);g.fillStyle="#fff";g.font="950 16px sans-serif";g.fillText("STALL",cx,cy-31);}
+}
+function drawMFD() {
+  const c=$("mfd"); if(!c) return; const g=c.getContext("2d"),w=c.width,h=c.height;
+  const grad=g.createLinearGradient(0,0,w,h); grad.addColorStop(0,"#0b3b66");grad.addColorStop(1,"#14532d");
+  g.fillStyle=grad;g.fillRect(0,0,w,h);
+  g.fillStyle="rgba(74,222,128,.22)";
+  for(let i=0;i<16;i++){g.beginPath();g.ellipse((i*53)%w,(i*37)%h,34,18,i,0,7);g.fill();}
+  const a=airport(save.from),b=airport(save.to);
+  const ax=18+a.x/100*(w-36),ay=14+a.y/100*(h-34),bx=18+b.x/100*(w-36),by=14+b.y/100*(h-34);
+  g.strokeStyle="#ffd23f";g.lineWidth=3;g.setLineDash([7,5]);g.beginPath();g.moveTo(ax,ay);
+  g.quadraticCurveTo((ax+bx)/2,Math.min(ay,by)-28,bx,by);g.stroke();g.setLineDash([]);
+  for(const ap of AIRPORTS){const x=18+ap.x/100*(w-36),y=14+ap.y/100*(h-34);g.fillStyle="#fff";g.beginPath();g.arc(x,y,3,0,7);g.fill();}
+  const prog=Math.min(1,S.distance/Math.max(1,routeMeters()));
+  const px=ax+(bx-ax)*prog,py=ay+(by-ay)*prog-Math.sin(prog*Math.PI)*24;
+  g.save();g.translate(px,py);g.rotate(S.roll*.4);g.font="19px sans-serif";g.textAlign="center";g.fillText("✈️",0,6);g.restore();
+  g.fillStyle="rgba(0,0,0,.62)";g.fillRect(5,h-24,w-10,19);
+  g.fillStyle="#e0f2fe";g.font="900 11px sans-serif";g.textAlign="center";
+  g.fillText(`${a.code} → ${b.code} · ${routeKm()} km · ${Math.round(prog*100)}%`,w/2,h-10);
+  g.fillStyle="#7dd3fc";g.textAlign="left";g.fillText(`${weather().emoji} ${weather().name} · Wind ${Math.round(S.wind)}`,8,15);
 }
 const COMPASS_PTS = ["N","30","60","O","120","150","S","210","240","W","300","330"];
 function drawCompass() {
@@ -601,7 +798,16 @@ function drawScenery(o, horizon, m) {
   // Schatten
   ctx.fillStyle = "rgba(0,0,0,.22)";
   ctx.beginPath(); ctx.ellipse(3*s, 0, 13*s, 2.2*s, 0, 0, 7); ctx.fill();
-  if (o.type === "tower") {
+  if (o.type === "car") {
+    const cw=7*s, ch=2.4*s, cols=["#ef4444","#f8fafc","#2563eb","#f59e0b","#111827"];
+    ctx.fillStyle="rgba(0,0,0,.32)"; ctx.beginPath(); ctx.ellipse(0,0,cw*.62,ch*.42,0,0,7); ctx.fill();
+    ctx.fillStyle=cols[Math.floor(o.seed*cols.length)%cols.length];
+    ctx.beginPath(); ctx.roundRect(-cw/2,-ch,cw,ch,ch*.45); ctx.fill();
+    ctx.fillStyle="#bae6fd"; ctx.fillRect(-cw*.28,-ch*1.45,cw*.52,ch*.55);
+    ctx.fillStyle="#111827"; for(const wx of[-cw*.3,cw*.3]){ctx.beginPath();ctx.arc(wx,-ch*.12,ch*.34,0,7);ctx.fill();}
+    if(S.lights||save.daytime==="nacht"){ctx.fillStyle="#fef08a";ctx.beginPath();ctx.arc(cw*.52,-ch*.55,Math.max(1,s*.55),0,7);ctx.fill();
+      const lg=ctx.createRadialGradient(cw*.55,-ch*.55,0,cw*.55,-ch*.55,Math.max(4,s*5));lg.addColorStop(0,"rgba(254,240,138,.8)");lg.addColorStop(1,"rgba(254,240,138,0)");ctx.fillStyle=lg;ctx.beginPath();ctx.arc(cw*.55,-ch*.55,Math.max(4,s*5),0,7);ctx.fill();}
+  } else if (o.type === "tower") {
     const th = 46 * s, tw = 9 * s;
     const grad = ctx.createLinearGradient(-tw/2, 0, tw/2, 0);
     grad.addColorStop(0, "#8b95a7"); grad.addColorStop(0.5, "#d7dee9"); grad.addColorStop(1, "#6b7689");
@@ -675,6 +881,7 @@ function drawScenery(o, horizon, m) {
       for (let i = 0; i < 3; i++) {
         const wdt = (10 - i*2.6) * s, y0 = -hgt * (0.35 + i*0.24);
         ctx.beginPath(); ctx.moveTo(-wdt/2, y0); ctx.lineTo(wdt/2, y0); ctx.lineTo(0, y0 - hgt*0.42); ctx.closePath(); ctx.fill();
+        if (save.weather==="schnee" || map().id==="berge") { ctx.fillStyle="rgba(255,255,255,.88)"; ctx.beginPath(); ctx.moveTo(-wdt*.22,y0-hgt*.27); ctx.lineTo(wdt*.22,y0-hgt*.27); ctx.lineTo(0,y0-hgt*.42); ctx.closePath(); ctx.fill(); ctx.fillStyle="#1e6b3a"; }
       }
     }
   }
@@ -735,12 +942,33 @@ function drawPlane(cx, cy, size, t) {
     }
     ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(0, 47*u, 3*u, 0, 7); ctx.fill();
   }
+  // Bewegte Querruder + Klappen an den Flügeln
+  ctx.fillStyle = shade(p.accent,-12); ctx.strokeStyle="rgba(15,23,42,.45)"; ctx.lineWidth=1.6*u;
+  for(const dir of[-1,1]){
+    const ail=S.roll*dir*10*u, flap=S.flapStage*4*u;
+    ctx.beginPath();ctx.moveTo(dir*58*u,wingY+20*u);ctx.lineTo(dir*112*u,wingY+20*u+ail);ctx.lineTo(dir*110*u,wingY+29*u+ail);ctx.lineTo(dir*58*u,wingY+28*u+flap);ctx.closePath();ctx.fill();ctx.stroke();
+  }
+  // Türen, Nieten, Panel-Linien
+  ctx.strokeStyle="rgba(15,23,42,.42)";ctx.lineWidth=1.5*u;
+  for(const dx of[-19,19]){ctx.beginPath();ctx.roundRect(dx*u-6*u,-16*u,12*u,27*u,5*u);ctx.stroke();}
+  ctx.fillStyle="rgba(15,23,42,.38)";
+  for(let i=0;i<18;i++){const a=i/18*Math.PI*2;ctx.beginPath();ctx.arc(Math.cos(a)*24*u,Math.sin(a)*38*u,1.15*u,0,7);ctx.fill();}
+  for(const py of[-14,8,28]){ctx.beginPath();ctx.moveTo(-25*u,py*u);ctx.quadraticCurveTo(0,(py+6)*u,25*u,py*u);ctx.stroke();}
+  if(p.airliner){ctx.fillStyle="#1d4ed8";ctx.font=`900 ${13*u}px sans-serif`;ctx.textAlign="center";ctx.fillText("SKYPILOT",0,10*u);}
   // Leitwerk
   ctx.fillStyle = p.accent;
   ctx.beginPath(); ctx.moveTo(-5*u, 24*u); ctx.lineTo(0, -2*u); ctx.lineTo(5*u, 24*u); ctx.closePath(); ctx.fill();
   ctx.beginPath();
   ctx.moveTo(-52*u, 40*u); ctx.lineTo(-8*u, 30*u); ctx.lineTo(8*u, 30*u); ctx.lineTo(52*u, 40*u);
   ctx.lineTo(48*u, 48*u); ctx.lineTo(-48*u, 48*u); ctx.closePath(); ctx.fill();
+  // Höhenruder bewegt sich mit Pitch, Seitenruder mit Roll
+  ctx.fillStyle=shade(p.accent,-25);
+  ctx.beginPath();ctx.moveTo(-48*u,(42+S.pitch*7)*u);ctx.lineTo(48*u,(42+S.pitch*7)*u);ctx.lineTo(44*u,(50+S.pitch*7)*u);ctx.lineTo(-44*u,(50+S.pitch*7)*u);ctx.closePath();ctx.fill();
+  ctx.save();ctx.translate(0,12*u);ctx.rotate(S.roll*.28);ctx.fillRect(-3*u,-14*u,6*u,28*u);ctx.restore();
+  // Jet-Abgas / Hitzeflimmern
+  if(!p.prop&&S.engine&&S.throttle>0.15){
+    for(const ex of[-17,17]){const eg=ctx.createLinearGradient(0,30*u,0,(95+S.throttle*70)*u);eg.addColorStop(0,"rgba(186,230,253,.75)");eg.addColorStop(.35,"rgba(125,211,252,.28)");eg.addColorStop(1,"rgba(125,211,252,0)");ctx.fillStyle=eg;ctx.beginPath();ctx.moveTo((ex-6)*u,30*u);ctx.lineTo((ex+6)*u,30*u);ctx.lineTo(ex*u,(95+S.throttle*75)*u);ctx.closePath();ctx.fill();}
+  }
   // Propeller / Triebwerke
   if (p.prop) {
     if (S.engine) {
@@ -845,7 +1073,9 @@ function drawGround(m, horizon) {
   // Basis: Wasser (Insel) oder Grundfarbe
   ctx.fillStyle = m.id === "insel" ? m.water : palette[1];
   ctx.fillRect(-20, horizon, W + 40, H - horizon + 20);
-  if (m.id === "insel") { // Wellen-Glitzern auf dem Wasser
+  if (m.id === "insel") { // Sonnenreflexion + Wellen-Glitzern auf dem Wasser
+    const refl=ctx.createLinearGradient(0,horizon,0,H);refl.addColorStop(0,"rgba(255,244,180,.42)");refl.addColorStop(1,"rgba(255,244,180,0)");
+    ctx.fillStyle=refl;ctx.beginPath();ctx.moveTo(W*.72,horizon);ctx.lineTo(W*.88,horizon);ctx.lineTo(W*.98,H);ctx.lineTo(W*.58,H);ctx.closePath();ctx.fill();
     ctx.fillStyle = "rgba(255,255,255,.35)";
     for (let i = 0; i < 70; i++) {
       const dz = ((i * 211) % 2600) + 30 - (S.distance % 211);
@@ -930,19 +1160,32 @@ function render(t, dt) {
   const shakeX = S.shake ? (Math.random()-0.5) * 16 * S.shake : 0;
   const shakeY = S.shake ? (Math.random()-0.5) * 12 * S.shake : 0;
   ctx.save(); ctx.translate(shakeX, shakeY);
-  // Himmel
+  // Himmel nach Tageszeit + Wetter (fotorealistische Farbgebung)
+  const skyPalettes={
+    morgen:["#315f9e","#f6b17a"], tag:[m.skyTop,m.skyBot], abend:["#312e81","#fb923c"], nacht:["#020617","#12325e"]
+  };
+  let [skyTop,skyBot]=skyPalettes[save.daytime]||skyPalettes.tag;
+  if(save.weather==="gewitter"||save.weather==="regen"){skyTop="#334155";skyBot="#94a3b8";}
+  else if(save.weather==="bewoelkt"||save.weather==="schnee"){skyTop="#64748b";skyBot="#cbd5e1";}
   const sky = ctx.createLinearGradient(0, 0, 0, horizon + 2);
-  sky.addColorStop(0, m.skyTop); sky.addColorStop(1, m.skyBot);
+  sky.addColorStop(0, skyTop); sky.addColorStop(.72, skyBot); sky.addColorStop(1,"rgba(255,255,255,.82)");
   ctx.fillStyle = sky; ctx.fillRect(-20, -20, W + 40, horizon + 22);
+  if(save.daytime==="nacht"){
+    ctx.fillStyle="#fff";
+    for(let i=0;i<130;i++){const sx=hash01(i*3.1)*W,sy=hash01(i*7.7)*horizon*.82;ctx.globalAlpha=.35+hash01(i)*.65;ctx.fillRect(sx,sy,hash01(i*9)> .9?2:1,1);}
+    ctx.globalAlpha=1;
+  }
   // Sonne
-  const sunX = W * 0.8 - S.x * 1.2, sunY = m.id === "stadt" ? horizon - H * 0.07 : H * 0.15;
+  const sunX = W * 0.8 - S.x * 1.2, sunY = save.daytime==="nacht" ? H*0.16 : (save.daytime==="morgen"||save.daytime==="abend"||m.id==="stadt") ? horizon-H*0.08 : H*0.15;
   const sunGlow = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, 110);
   sunGlow.addColorStop(0, m.sun); sunGlow.addColorStop(0.35, "rgba(255,240,180,.55)"); sunGlow.addColorStop(1, "rgba(255,240,180,0)");
   ctx.fillStyle = sunGlow; ctx.beginPath(); ctx.arc(sunX, sunY, 110, 0, 7); ctx.fill();
-  ctx.fillStyle = m.sun; ctx.beginPath(); ctx.arc(sunX, sunY, 30, 0, 7); ctx.fill();
+  ctx.fillStyle = save.daytime==="nacht" ? "#f8fafc" : m.sun; ctx.beginPath(); ctx.arc(sunX, sunY, save.daytime==="nacht"?23:30, 0, 7); ctx.fill();
+  if(save.daytime==="nacht"){ctx.fillStyle=skyTop;ctx.beginPath();ctx.arc(sunX+11,sunY-6,20,0,7);ctx.fill();}
   // Wolken
-  ctx.fillStyle = "rgba(255,255,255,.88)";
   for (const c of clouds) {
+    if (c.s > weather().cloud && save.weather==="klar") continue;
+    ctx.fillStyle = save.weather==="gewitter" ? "rgba(71,85,105,.94)" : save.daytime==="nacht" ? "rgba(100,116,139,.72)" : "rgba(255,255,255,.90)";
     let dz = (c.z - (S.distance % 3000) + 3000) % 3000;
     const scale = 900 / (dz + 260);
     const cx = viewCX() + c.x * W * 0.75 - S.x * scale * 2;
@@ -954,6 +1197,8 @@ function render(t, dt) {
     ctx.ellipse(cx - r, cy + r*0.15, r, r * 0.5, 0, 0, 7);
     ctx.ellipse(cx + r, cy + r*0.12, r * 1.1, r * 0.55, 0, 0, 7);
     ctx.fill();
+    ctx.fillStyle="rgba(15,40,25,.16)";
+    ctx.beginPath();ctx.ellipse(cx+18,horizon+(H-horizon)*.42,r*1.55,r*.20,0,0,7);ctx.fill();
   }
   // Ferne Berge / Skyline
   ctx.fillStyle = m.far; ctx.globalAlpha = 0.75;
@@ -965,6 +1210,11 @@ function render(t, dt) {
     ctx.lineTo(x - off + 90, horizon + 2);
   }
   ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+  if(m.id==="berge"||save.weather==="schnee"){
+    ctx.fillStyle="rgba(255,255,255,.92)";
+    for(let x=-180;x<W+180;x+=90){const peak=34+((Math.sin((x+Math.floor(S.distance*0.012/90)*90)*0.37)+1)/2)*74;
+      ctx.beginPath();ctx.moveTo(x-off+31,horizon-peak+17);ctx.lineTo(x-off+45,horizon-peak);ctx.lineTo(x-off+59,horizon-peak+17);ctx.lineTo(x-off+50,horizon-peak+12);ctx.lineTo(x-off+45,horizon-peak+19);ctx.lineTo(x-off+39,horizon-peak+11);ctx.closePath();ctx.fill();}
+  }
   // Boden: Satelliten-Look (prozedural wie Google Earth, keine fremden Bilder)
   drawGround(m, horizon);
   // Dunst am Horizont
@@ -985,6 +1235,16 @@ function render(t, dt) {
     const e1 = project(side, 0, -4, horizon), e2 = project(side, 0, 2800, horizon);
     ctx.beginPath(); ctx.moveTo(e1.x, e1.y); ctx.lineTo(e2.x, e2.y); ctx.stroke();
   }
+  // Rollwege (Taxiways) mit gelber Linie
+  for(let k=0;k<4;k++){const dz=k*650-(S.distance%650);if(dz<8)continue;
+    for(const dir of[-1,1]){const a=project(dir*17,0,dz,horizon),b=project(dir*72,0,dz,horizon),c=project(dir*72,0,dz+22,horizon),d=project(dir*17,0,dz+22,horizon);
+      ctx.fillStyle="#4b5563";ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.lineTo(d.x,d.y);ctx.closePath();ctx.fill();
+      ctx.strokeStyle="#facc15";ctx.lineWidth=Math.max(1,a.scale*.45);ctx.beginPath();ctx.moveTo(project(dir*17,0,dz+11,horizon).x,project(dir*17,0,dz+11,horizon).y);ctx.lineTo(project(dir*72,0,dz+11,horizon).x,project(dir*72,0,dz+11,horizon).y);ctx.stroke();}}
+  // PAPI-Anfluglichter: 2 weiß / 2 rot = perfekter Gleitpfad
+  {const dz=420-(S.distance%1800); if(dz>20&&dz<1500){const ideal=dz*0.052; const diff=S.alt-ideal;
+    for(let i=0;i<4;i++){const pt=project(-24-i*3.2,2.2,dz,horizon);const white=diff>18?i<3:diff<-18?i<1:i<2;
+      ctx.fillStyle=white?"#ffffff":"#ef4444";ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=12;
+      ctx.beginPath();ctx.arc(pt.x,pt.y,Math.max(2,pt.scale*1.15),0,7);ctx.fill();ctx.shadowBlur=0;}}}
   // Schwelle + Bahnnummmer alle 1800 m
   for (let k = 0; k < 3; k++) {
     const dz = k * 1800 - (S.distance % 1800);
@@ -1077,7 +1337,29 @@ function render(t, dt) {
       ctx.stroke();
     }
   }
+  // Kondensstreifen
+  if(S.contrail&&S.contrail.length>1){ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineCap="round";
+    for(let i=1;i<S.contrail.length;i++){const a=S.contrail[i-1],b=S.contrail[i];const pa=project(a.x,a.y,a.z-S.distance+35,horizon),pb=project(b.x,b.y,b.z-S.distance+35,horizon);
+      ctx.lineWidth=Math.max(1,7*b.life);ctx.globalAlpha=b.life*.55;ctx.beginPath();ctx.moveTo(pa.x,pa.y);ctx.lineTo(pb.x,pb.y);ctx.stroke();}
+    ctx.globalAlpha=1;}
   ctx.restore();
+  // Weiche Vignette + Tiefenunschärfe-Gefühl am Horizont
+  const vig=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.42,W/2,H/2,Math.max(W,H)*.78);
+  vig.addColorStop(0,"rgba(0,0,0,0)");vig.addColorStop(1,save.daytime==="nacht"?"rgba(0,0,10,.42)":"rgba(10,25,45,.24)");
+  ctx.fillStyle=vig;ctx.fillRect(0,0,W,H);
+  // Wetter: Sicht/Dunst, Regen/Schnee, Regen auf der Scheibe
+  const vis=weather().vis;
+  if(vis<1){const fog=ctx.createLinearGradient(0,0,0,H);fog.addColorStop(0,`rgba(203,213,225,${(1-vis)*.42})`);fog.addColorStop(.55,`rgba(203,213,225,${(1-vis)*.72})`);fog.addColorStop(1,`rgba(203,213,225,${(1-vis)*.28})`);ctx.fillStyle=fog;ctx.fillRect(0,0,W,H);}
+  if(save.daytime==="nacht"){ctx.fillStyle="rgba(2,6,23,.24)";ctx.fillRect(0,0,W,H);}
+  if(weather().precip>0){
+    const n=Math.round(150*weather().precip);
+    if(save.weather==="schnee"){ctx.fillStyle="rgba(255,255,255,.92)";for(let i=0;i<n;i++){const x=(hash01(i*4.3)*W+t*(18+S.wind*2)+Math.sin(t*2+i)*18)%W;const y=(hash01(i*8.1)*H+t*(55+i%40))%H;ctx.beginPath();ctx.arc(x,y,1.4+hash01(i)*2.4,0,7);ctx.fill();}}
+    else{ctx.strokeStyle="rgba(191,219,254,.62)";ctx.lineWidth=1.3;ctx.beginPath();for(let i=0;i<n;i++){const x=(hash01(i*4.3)*W+t*(S.wind*12))%W;const y=(hash01(i*8.1)*H+t*620)%H;ctx.moveTo(x,y);ctx.lineTo(x-S.wind*.55,y+17);}ctx.stroke();
+      if(S.camera===2){for(let i=0;i<55;i++){const x=cockpitW()+hash01(i*6.7)*sceneW();const y=(hash01(i*3.9)*H+t*(18+i%28))%H;const r=1.5+hash01(i)*3.5;
+        const dg=ctx.createRadialGradient(x-r*.3,y-r*.3,0,x,y,r);dg.addColorStop(0,"rgba(255,255,255,.9)");dg.addColorStop(.55,"rgba(147,197,253,.38)");dg.addColorStop(1,"rgba(147,197,253,.05)");
+        ctx.fillStyle=dg;ctx.beginPath();ctx.ellipse(x,y,r*.75,r*1.25,0,0,7);ctx.fill();}}}
+    if(save.weather==="gewitter"&&Math.sin(t*7.3)>0.992){ctx.fillStyle="rgba(255,255,220,.48)";ctx.fillRect(0,0,W,H);}
+  }
   drawConfetti(dt);
 }
 
@@ -1093,7 +1375,8 @@ function startFlight() {
   save.flights = (save.flights || 0) + 1; persist(); syncScore();
   if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(() => {});
   updateHUD(); updateMissionBox(); updateChecklist();
-  bigMessage(`🛫 ${plane().name} auf ${map().name}<br><span style="font-size:.48em">Checkliste: Türen + Gurte, dann Motor starten!</span>`, 2600);
+  bigMessage(`🛫 ${airport(save.from).name} → ${airport(save.to).name}<br><span style="font-size:.48em">${plane().name} · ${weather().emoji} ${weather().name} · ${daytime().emoji} ${daytime().name} · Checkliste!</span>`, 3000);
+  atc(`Tower ${airport(save.from).name}: SkyPilot, Flugplan nach ${airport(save.to).name} bestätigt. Türen und Gurte prüfen.`, 6500);
 }
 function setPaused(v) {
   if (!flying) return;
@@ -1151,6 +1434,7 @@ function applyProfile(pr) {
   save.stars = Math.max(save.stars, pr.stars || 0);
   save.flights = Math.max(save.flights || 0, pr.flights || 0);
   save.bestAlt = Math.max(save.bestAlt || 0, pr.bestAlt || 0);
+  save.xp = Math.max(save.xp || 0, pr.xp || 0);
   for (const id of pr.completed || []) if (!save.completed.includes(id)) save.completed.push(id);
   persist(); buildMenu(); renderProfile(pr);
 }
@@ -1163,7 +1447,8 @@ function renderProfile(pr) {
   const points = p.points != null ? p.points : save.coins + save.stars * 10 + save.completed.length * 100;
   box.innerHTML = `<span class="pname">✈️ ${escapeHtml(auth.name)}</span><br>` +
     `🏆 ${points} Punkte · 🪙 ${save.coins} Münzen · ⭐ ${save.stars} Sterne<br>` +
-    `🎯 ${save.completed.length} Missionen · 🛫 ${save.flights || 0} Flüge · ☁️ Beste Höhe: ${save.bestAlt || 0} m`;
+    `🎯 ${save.completed.length} Missionen · 🛫 ${save.flights || 0} Flüge · ☁️ Beste Höhe: ${save.bestAlt || 0} m<br>` +
+    `🎓 Level ${pilotLevel()} · ${license().name} · ${save.xp||0} XP`;
 }
 function escapeHtml(t) { return String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 let syncTimer = null;
@@ -1173,7 +1458,7 @@ function syncScore() {
   syncTimer = setTimeout(async () => {
     try {
       const d = await api("/api/score", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, authHeaders()),
-        body: JSON.stringify({ coins: save.coins, stars: save.stars, completed: save.completed, flights: save.flights || 0, bestAlt: save.bestAlt || 0 }) });
+        body: JSON.stringify({ coins: save.coins, stars: save.stars, completed: save.completed, flights: save.flights || 0, bestAlt: save.bestAlt || 0, xp: save.xp || 0 }) });
       renderProfile(d.profile);
     } catch (e) { /* offline als Gast weiterspielen */ }
   }, 400);
@@ -1188,7 +1473,7 @@ async function loadRank() {
       `<div class="rank-row ${auth && r.name.toLowerCase() === auth.name.toLowerCase() ? "me" : ""}">
          <span class="rank-pos">${medals[i] || (i + 1) + "."}</span>
          <span class="rank-name">${escapeHtml(r.name)}${auth && r.name.toLowerCase() === auth.name.toLowerCase() ? " (du)" : ""}</span>
-         <span class="rank-vals">🪙 ${r.coins} · ⭐ ${r.stars} · 🎯 ${r.missions}</span>
+         <span class="rank-vals">🎓 Lv.${Math.floor(Math.sqrt((r.xp||0)/90))+1} · 🪙 ${r.coins} · ⭐ ${r.stars} · 🎯 ${r.missions}</span>
          <span class="rank-points">${r.points} Punkte</span>
        </div>`).join("");
   } catch (e) {

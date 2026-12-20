@@ -63,7 +63,7 @@ function makeUser(name, password) {
   const salt = crypto.randomBytes(16).toString("hex");
   return {
     name, salt, hash: hashPassword(password, salt),
-    coins: 0, stars: 0, completed: [], flights: 0, bestAlt: 0, points: 0,
+    coins: 0, stars: 0, completed: [], flights: 0, bestAlt: 0, xp: 0, points: 0,
     created: Date.now(),
   };
 }
@@ -76,11 +76,11 @@ function publicProfile(u) {
   return {
     name: u.name, coins: u.coins, stars: u.stars,
     completed: u.completed, missions: u.completed.length,
-    flights: u.flights, bestAlt: u.bestAlt, points: u.points,
+    flights: u.flights, bestAlt: u.bestAlt, xp: u.xp || 0, points: u.points,
   };
 }
 function calcPoints(u) {
-  return u.coins + u.stars * 10 + u.completed.length * 100 + u.flights * 5 + Math.floor(u.bestAlt / 10);
+  return u.coins + u.stars * 10 + u.completed.length * 100 + u.flights * 5 + Math.floor(u.bestAlt / 10) + (u.xp || 0);
 }
 function authUser(req) {
   const h = req.headers.authorization || "";
@@ -159,6 +159,7 @@ async function handleApi(req, res, urlPath) {
     u.stars = Math.max(u.stars, num(body.stars, 1000000));
     u.flights = Math.max(u.flights, num(body.flights, 1000000));
     u.bestAlt = Math.max(u.bestAlt, num(body.bestAlt, 100000));
+    u.xp = Math.max(u.xp || 0, num(body.xp, 10000000));
     if (Array.isArray(body.completed)) {
       for (const id of body.completed.slice(0, 50)) {
         if (typeof id === "string" && id.length < 30 && !u.completed.includes(id)) u.completed.push(id);

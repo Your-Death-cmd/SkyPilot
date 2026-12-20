@@ -1,5 +1,5 @@
 /* SkyPilot Service Worker – macht das Spiel als App installierbar und offline spielbar */
-const CACHE = "skypilot-v5";
+const CACHE = "skypilot-v6";
 const FILES = [
   ".",
   "index.html",
